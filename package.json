@@ -1,0 +1,21 @@
+{
+  "name": "france-transfer-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-ready tourism and airport transfer management platform for a transport business in France.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:api": "npm run start:dev --workspace=apps/api",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sandil1116/france-transfer-platform.git"
+  },
+  "license": "UNLICENSED"
+}
