@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  DRIVER
+  CUSTOMER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  DRIVER_ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum DriverStatus {
+  AVAILABLE
+  BUSY
+  OFF_DUTY
+  INACTIVE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String?
+  firstName String
+  lastName  String
+  phone     String?
+  role      UserRole
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer Customer?
+  driver   Driver?
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+}
+
+model Driver {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  licenseNumber String?
+  status        DriverStatus @default(AVAILABLE)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+}
+
+model Vehicle {
+  id                String        @id @default(cuid())
+  registration      String        @unique
+  make              String
+  model             String
+  year              Int?
+  passengerCapacity Int
+  luggageCapacity   Int?
+  status            VehicleStatus @default(AVAILABLE)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  bookings Booking[]
+}
+
+model Booking {
+  id         String  @id @default(cuid())
+  reference  String  @unique
+  customerId String
+  driverId   String?
+  vehicleId  String?
+
+  pickupAddress  String
+  dropoffAddress String
+  pickupDateTime DateTime
+
+  flightNumber    String?
+  passengerCount  Int
+  luggageCount    Int     @default(0)
+  specialRequests String?
+
+  status BookingStatus @default(PENDING)
+
+  totalAmount Decimal? @db.Decimal(10, 2)
+  currency    String   @default("EUR")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  driver   Driver?  @relation(fields: [driverId], references: [id])
+  vehicle  Vehicle? @relation(fields: [vehicleId], references: [id])
+
+  payments Payment[]
+}
+
+model Payment {
+  id          String    @id @default(cuid())
+  bookingId   String
+  provider    String
+  providerRef String?   @unique
+  amount      Decimal   @db.Decimal(10, 2)
+  currency    String    @default("EUR")
+  status      String
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
