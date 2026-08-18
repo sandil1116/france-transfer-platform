@@ -5,14 +5,15 @@ import {
 } from '@thallesp/nestjs-better-auth';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 
+import { AccountService } from './account.service';
+
 @Controller('account')
 @UseGuards(AuthGuard)
 export class AccountController {
+  constructor(private readonly accountService: AccountService) {}
+
   @Get('profile')
-  getProfile(@Session() session: UserSession) {
-    return {
-      message: 'Protected profile accessed successfully',
-      user: session.user,
-    };
+  async getProfile(@Session() session: UserSession) {
+    return this.accountService.getProfile(session.user.id);
   }
 }
