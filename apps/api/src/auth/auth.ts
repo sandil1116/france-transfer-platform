@@ -59,4 +59,20 @@ export const auth = betterAuth({
       },
     },
   },
+
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          if (user.role === 'CUSTOMER') {
+            await prisma.customer.create({
+              data: {
+                userId: user.id,
+              },
+            });
+          }
+        },
+      },
+    },
+  },
 });

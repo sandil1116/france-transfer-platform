@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { auth } from './auth/auth';
+import { AccountModule } from './account/account.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { auth } from './auth/auth';
       disableGlobalAuthGuard: true,
     }),
     HealthModule,
+    AccountModule,
   ],
   controllers: [AppController],
   providers: [AppService],
