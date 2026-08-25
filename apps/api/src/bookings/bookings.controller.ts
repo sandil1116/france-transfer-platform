@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import {
   AuthGuard,
   Session,
 } from '@thallesp/nestjs-better-auth';
+
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 
 import { BookingsService } from './bookings.service';
@@ -40,5 +42,13 @@ export class BookingsController {
     @Param('id') id: string,
   ) {
     return this.bookingsService.findOne(session.user.id, id);
+  }
+
+  @Patch(':id/cancel')
+  async cancelBooking(
+    @Session() session: UserSession,
+    @Param('id') id: string,
+  ) {
+    return this.bookingsService.cancelBooking(session.user.id, id);
   }
 }
