@@ -17,5 +17,9 @@
     "type": "git",
     "url": "git+https://github.com/sandil1116/france-transfer-platform.git"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1"
+  }
 }
