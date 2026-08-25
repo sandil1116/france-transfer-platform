@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 
@@ -6,6 +11,7 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Create a new booking
   async create(userId: string, dto: CreateBookingDto) {
     const customer = await this.prisma.customer.findUnique({
       where: {
@@ -38,6 +44,7 @@ export class BookingsService {
     });
   }
 
+  // Get all bookings belonging to the logged-in customer
   async findMyBookings(userId: string) {
     const customer = await this.prisma.customer.findUnique({
       where: {
@@ -59,36 +66,89 @@ export class BookingsService {
     });
   }
 
-
+  // Get one booking belonging to the logged-in customer
   async findOne(userId: string, bookingId: string) {
-  const customer = await this.prisma.customer.findUnique({
-    where: {
-      userId,
-    },
-  });
+    const customer = await this.prisma.customer.findUnique({
+      where: {
+        userId,
+      },
+    });
 
-  if (!customer) {
-    throw new NotFoundException('Customer profile not found');
+    if (!customer) {
+      throw new NotFoundException('Customer profile not found');
+    }
+
+    const booking = await this.prisma.booking.findFirst({
+      where: {
+        id: bookingId,
+        customerId: customer.id,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return booking;
   }
 
-  const booking = await this.prisma.booking.findFirst({
-    where: {
-      id: bookingId,
-      customerId: customer.id,
-    },
-  });
+  // Cancel a booking belonging to the logged-in customer
+  async cancelBooking(userId: string, bookingId: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: {
+        userId,
+      },
+    });
 
-  if (!booking) {
-    throw new NotFoundException('Booking not found');
+    if (!customer) {
+      throw new NotFoundException('Customer profile not found');
+    }
+
+    const booking = await this.prisma.booking.findFirst({
+      where: {
+        id: bookingId,
+        customerId: customer.id,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    if (booking.status === 'CANCELLED') {
+      throw new BadRequestException('Booking is already cancelled');
+    }
+
+    if (booking.status === 'COMPLETED') {
+      throw new BadRequestException(
+        'Completed bookings cannot be cancelled',
+      );
+    }
+
+    if (booking.status === 'IN_PROGRESS') {
+      throw new BadRequestException(
+        'Bookings in progress cannot be cancelled',
+      );
+    }
+
+    return this.prisma.booking.update({
+      where: {
+        id: booking.id,
+      },
+      data: {
+        status: 'CANCELLED',
+      },
+    });
   }
 
-  return booking;
-}
-
+  // Generate a unique-looking customer booking reference
   private generateBookingReference(): string {
     const timestamp = Date.now().toString(36).toUpperCase();
-    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const random = Math.random()
+      .toString(36)
+      .substring(2, 6)
+      .toUpperCase();
 
     return `FT-${timestamp}-${random}`;
-  } 
+  }
 }
