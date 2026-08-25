@@ -8,6 +8,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { auth } from './auth/auth';
 import { AccountModule } from './account/account.module';
+import { BookingsModule } from './bookings/bookings.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { AccountModule } from './account/account.module';
     }),
     HealthModule,
     AccountModule,
+    BookingsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
