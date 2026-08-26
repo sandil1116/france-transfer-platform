@@ -9,6 +9,9 @@ import { HealthModule } from './health/health.module';
 import { auth } from './auth/auth';
 import { AccountModule } from './account/account.module';
 import { BookingsModule } from './bookings/bookings.module';
+import { AdminModule } from './admin/admin.module';
+import { DriversModule } from './drivers/drivers.module';
+import { VehiclesModule } from './vehicles/vehicles.module';
 
 @Module({
   imports: [
@@ -23,6 +26,9 @@ import { BookingsModule } from './bookings/bookings.module';
     HealthModule,
     AccountModule,
     BookingsModule,
+    AdminModule,
+    DriversModule,
+    VehiclesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
