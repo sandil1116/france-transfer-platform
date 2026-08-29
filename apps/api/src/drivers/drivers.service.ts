@@ -148,4 +148,139 @@ export class DriversService {
       },
     });
   }
+
+
+  async findMyAssignedBookings(userId: string) {
+  const driver = await this.prisma.driver.findUnique({
+    where: {
+      userId,
+    },
+  });
+
+  if (!driver) {
+    throw new NotFoundException('Driver profile not found');
+  }
+
+  return this.prisma.booking.findMany({
+    where: {
+      driverId: driver.id,
+    },
+    include: {
+      customer: {
+        include: {
+          user: {
+            select: {
+              name: true,
+              phone: true,
+            },
+          },
+        },
+      },
+      vehicle: true,
+    },
+    orderBy: {
+      pickupDateTime: 'asc',
+    },
+  });
+}
+
+async startTrip(userId: string, bookingId: string) {
+  const driver = await this.prisma.driver.findUnique({
+    where: {
+      userId,
+    },
+  });
+
+  if (!driver) {
+    throw new NotFoundException('Driver profile not found');
+  }
+
+  const booking = await this.prisma.booking.findFirst({
+    where: {
+      id: bookingId,
+      driverId: driver.id,
+    },
+  });
+
+  if (!booking) {
+    throw new NotFoundException('Assigned booking not found');
+  }
+
+  if (booking.status !== 'DRIVER_ASSIGNED') {
+    throw new BadRequestException(
+      'Only assigned bookings can be started',
+    );
+  }
+
+  return this.prisma.booking.update({
+    where: {
+      id: bookingId,
+    },
+    data: {
+      status: 'IN_PROGRESS',
+    },
+  });
+}
+
+async completeTrip(userId: string, bookingId: string) {
+  const driver = await this.prisma.driver.findUnique({
+    where: {
+      userId,
+    },
+  });
+
+  if (!driver) {
+    throw new NotFoundException('Driver profile not found');
+  }
+
+  const booking = await this.prisma.booking.findFirst({
+    where: {
+      id: bookingId,
+      driverId: driver.id,
+    },
+  });
+
+  if (!booking) {
+    throw new NotFoundException('Assigned booking not found');
+  }
+
+  if (booking.status !== 'IN_PROGRESS') {
+    throw new BadRequestException(
+      'Only trips in progress can be completed',
+    );
+  }
+
+  return this.prisma.$transaction(async (tx) => {
+    const completedBooking = await tx.booking.update({
+      where: {
+        id: bookingId,
+      },
+      data: {
+        status: 'COMPLETED',
+      },
+    });
+
+    await tx.driver.update({
+      where: {
+        id: driver.id,
+      },
+      data: {
+        status: 'AVAILABLE',
+      },
+    });
+
+    if (booking.vehicleId) {
+      await tx.vehicle.update({
+        where: {
+          id: booking.vehicleId,
+        },
+        data: {
+          status: 'AVAILABLE',
+        },
+      });
+    }
+
+    return completedBooking;
+  });
+}
 }

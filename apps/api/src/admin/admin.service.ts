@@ -131,4 +131,95 @@ export class AdminService {
       },
     });
   }
+
+  async assignDriverAndVehicle(
+    bookingId: string,
+    driverId: string,
+    vehicleId: string,
+  ) {
+    const booking = await this.prisma.booking.findUnique({
+      where: {
+        id: bookingId,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      throw new BadRequestException(
+        'Only confirmed bookings can be assigned',
+      );
+    }
+
+    const driver = await this.prisma.driver.findUnique({
+      where: {
+        id: driverId,
+      },
+    });
+
+    if (!driver) {
+      throw new NotFoundException('Driver not found');
+    }
+
+    if (driver.status !== 'AVAILABLE') {
+      throw new BadRequestException('Driver is not available');
+    }
+
+    const vehicle = await this.prisma.vehicle.findUnique({
+      where: {
+        id: vehicleId,
+      },
+    });
+
+    if (!vehicle) {
+      throw new NotFoundException('Vehicle not found');
+    }
+
+    if (vehicle.status !== 'AVAILABLE') {
+      throw new BadRequestException('Vehicle is not available');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedBooking = await tx.booking.update({
+        where: {
+          id: bookingId,
+        },
+        data: {
+          driverId,
+          vehicleId,
+          status: BookingStatus.DRIVER_ASSIGNED,
+        },
+        include: {
+          driver: {
+            include: {
+              user: true,
+            },
+          },
+          vehicle: true,
+        },
+      });
+
+      await tx.driver.update({
+        where: {
+          id: driverId,
+        },
+        data: {
+          status: 'BUSY',
+        },
+      });
+
+      await tx.vehicle.update({
+        where: {
+          id: vehicleId,
+        },
+        data: {
+          status: 'IN_USE',
+        },
+      });
+
+      return updatedBooking;
+    });
+  }
 }

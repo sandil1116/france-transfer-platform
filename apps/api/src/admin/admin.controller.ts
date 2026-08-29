@@ -14,6 +14,7 @@ import {
 
 import { AdminService } from './admin.service';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
+import { AssignBookingDto } from './dto/assign-booking.dto';
 
 @Controller('admin')
 @UseGuards(AuthGuard)
@@ -41,6 +42,18 @@ export class AdminController {
     return this.adminService.updateBookingStatus(
       id,
       dto.status,
+    );
+  }
+
+  @Patch('bookings/:id/assign')
+  async assignBooking(
+    @Param('id') id: string,
+    @Body() dto: AssignBookingDto,
+  ) {
+    return this.adminService.assignDriverAndVehicle(
+      id,
+      dto.driverId,
+      dto.vehicleId,
     );
   }
 }
