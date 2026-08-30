@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { PricingService } from '../pricing/pricing.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 
 @Injectable()
 export class BookingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pricingService: PricingService,
+  ) {}
 
   // Create a new booking
   async create(userId: string, dto: CreateBookingDto) {
@@ -25,10 +29,19 @@ export class BookingsService {
 
     const reference = this.generateBookingReference();
 
+    const quote = await this.pricingService.calculateQuote({
+      serviceType: dto.serviceType,
+      distanceKm: dto.distanceKm,
+      pickupDateTime: dto.pickupDateTime,
+    });
+
     return this.prisma.booking.create({
       data: {
         reference,
         customerId: customer.id,
+
+        serviceType: dto.serviceType,
+        distanceKm: dto.distanceKm,
 
         pickupAddress: dto.pickupAddress,
         dropoffAddress: dto.dropoffAddress,
@@ -40,6 +53,9 @@ export class BookingsService {
         specialRequests: dto.specialRequests,
 
         status: 'PENDING',
+
+        totalAmount: quote.totalAmount,
+        currency: quote.currency,
       },
     });
   }

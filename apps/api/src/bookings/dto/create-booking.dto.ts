@@ -1,24 +1,36 @@
 import {
   IsDateString,
+  IsEnum,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   Max,
   Min,
 } from 'class-validator';
 
+import { ServiceType } from '../../generated/prisma/enums';
+
 export class CreateBookingDto {
-  @IsString()
-  @IsNotEmpty()
-  pickupAddress: string;
+  @IsEnum(ServiceType)
+  serviceType!: ServiceType;
+
+  @IsNumber()
+  @IsPositive()
+  distanceKm!: number;
 
   @IsString()
   @IsNotEmpty()
-  dropoffAddress: string;
+  pickupAddress!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  dropoffAddress!: string;
 
   @IsDateString()
-  pickupDateTime: string;
+  pickupDateTime!: string;
 
   @IsOptional()
   @IsString()
@@ -27,7 +39,7 @@ export class CreateBookingDto {
   @IsInt()
   @Min(1)
   @Max(20)
-  passengerCount: number;
+  passengerCount!: number;
 
   @IsOptional()
   @IsInt()
