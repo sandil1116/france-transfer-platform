@@ -4,8 +4,9 @@ import {
   Post,
 } from '@nestjs/common';
 
-import { PricingService } from './pricing.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { MapsService } from '../maps/maps.service';
+import { PricingService } from './pricing.service';
 
 import { QuoteDto } from './dto/quote.dto';
 import { RouteQuoteDto } from './dto/route-quote.dto';
@@ -15,6 +16,7 @@ export class PricingController {
   constructor(
     private readonly pricingService: PricingService,
     private readonly mapsService: MapsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // Existing manual-distance quote
@@ -25,7 +27,7 @@ export class PricingController {
     return this.pricingService.calculateQuote(dto);
   }
 
-  // Automatic route-based quote
+  // Route-based quote saved for 15 minutes
   @Post('route-quote')
   async getRouteQuote(
     @Body() dto: RouteQuoteDto,
@@ -38,21 +40,51 @@ export class PricingController {
       dto.dropoffAddress,
     );
 
-    const quote =
+    const price =
       await this.pricingService.calculateQuote({
         serviceType: dto.serviceType,
         distanceKm,
         pickupDateTime: dto.pickupDateTime,
       });
 
+    const expiresAt = new Date(
+      Date.now() + 15 * 60 * 1000,
+    );
+
+    const quote = await this.prisma.quote.create({
+      data: {
+        serviceType: dto.serviceType,
+
+        pickupAddress: dto.pickupAddress,
+        dropoffAddress: dto.dropoffAddress,
+        pickupDateTime: new Date(dto.pickupDateTime),
+
+        distanceKm,
+        durationMinutes,
+
+        totalAmount: price.totalAmount,
+        currency: price.currency,
+
+        expiresAt,
+      },
+    });
+
     return {
-      serviceType: dto.serviceType,
-      pickupAddress: dto.pickupAddress,
-      dropoffAddress: dto.dropoffAddress,
-      distanceKm,
-      durationMinutes,
+      quoteId: quote.id,
+
+      serviceType: quote.serviceType,
+
+      pickupAddress: quote.pickupAddress,
+      dropoffAddress: quote.dropoffAddress,
+      pickupDateTime: quote.pickupDateTime,
+
+      distanceKm: quote.distanceKm,
+      durationMinutes: quote.durationMinutes,
+
       totalAmount: quote.totalAmount,
       currency: quote.currency,
+
+      expiresAt: quote.expiresAt,
     };
   }
 }

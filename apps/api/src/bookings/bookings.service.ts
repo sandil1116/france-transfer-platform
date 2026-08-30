@@ -5,19 +5,15 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { PricingService } from '../pricing/pricing.service';
-import { MapsService } from '../maps/maps.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 
 @Injectable()
 export class BookingsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly pricingService: PricingService,
-    private readonly mapsService: MapsService,
   ) {}
 
-  // Create a new booking
+  // Create a booking using a previously generated quote
   async create(userId: string, dto: CreateBookingDto) {
     const customer = await this.prisma.customer.findUnique({
       where: {
@@ -26,40 +22,47 @@ export class BookingsService {
     });
 
     if (!customer) {
-      throw new NotFoundException('Customer profile not found');
+      throw new NotFoundException(
+        'Customer profile not found',
+      );
     }
 
-    // Calculate real driving distance and duration
-    // using Google Routes API
-    const {
-      distanceKm,
-      durationMinutes,
-    } = await this.mapsService.getDrivingRoute(
-      dto.pickupAddress,
-      dto.dropoffAddress,
-    );
-
-    // Calculate fare using the real driving distance
-    const quote = await this.pricingService.calculateQuote({
-      serviceType: dto.serviceType,
-      distanceKm,
-      pickupDateTime: dto.pickupDateTime,
+    // Find the saved quote
+    const quote = await this.prisma.quote.findUnique({
+      where: {
+        id: dto.quoteId,
+      },
     });
 
-    const reference = this.generateBookingReference();
+    if (!quote) {
+      throw new NotFoundException(
+        'Quote not found',
+      );
+    }
 
+    // Check whether the quote has expired
+    if (quote.expiresAt <= new Date()) {
+      throw new BadRequestException(
+        'Quote has expired. Please request a new quote.',
+      );
+    }
+
+    const reference =
+      this.generateBookingReference();
+
+    // Create booking using the locked quote values
     return this.prisma.booking.create({
       data: {
         reference,
         customerId: customer.id,
 
-        serviceType: dto.serviceType,
-        distanceKm,
-        durationMinutes,
+        serviceType: quote.serviceType,
+        distanceKm: quote.distanceKm,
+        durationMinutes: quote.durationMinutes,
 
-        pickupAddress: dto.pickupAddress,
-        dropoffAddress: dto.dropoffAddress,
-        pickupDateTime: new Date(dto.pickupDateTime),
+        pickupAddress: quote.pickupAddress,
+        dropoffAddress: quote.dropoffAddress,
+        pickupDateTime: quote.pickupDateTime,
 
         flightNumber: dto.flightNumber,
         passengerCount: dto.passengerCount,
@@ -83,7 +86,9 @@ export class BookingsService {
     });
 
     if (!customer) {
-      throw new NotFoundException('Customer profile not found');
+      throw new NotFoundException(
+        'Customer profile not found',
+      );
     }
 
     return this.prisma.booking.findMany({
@@ -97,7 +102,10 @@ export class BookingsService {
   }
 
   // Get one booking belonging to the logged-in customer
-  async findOne(userId: string, bookingId: string) {
+  async findOne(
+    userId: string,
+    bookingId: string,
+  ) {
     const customer = await this.prisma.customer.findUnique({
       where: {
         userId,
@@ -105,44 +113,58 @@ export class BookingsService {
     });
 
     if (!customer) {
-      throw new NotFoundException('Customer profile not found');
+      throw new NotFoundException(
+        'Customer profile not found',
+      );
     }
 
-    const booking = await this.prisma.booking.findFirst({
-      where: {
-        id: bookingId,
-        customerId: customer.id,
-      },
-    });
+    const booking =
+      await this.prisma.booking.findFirst({
+        where: {
+          id: bookingId,
+          customerId: customer.id,
+        },
+      });
 
     if (!booking) {
-      throw new NotFoundException('Booking not found');
+      throw new NotFoundException(
+        'Booking not found',
+      );
     }
 
     return booking;
   }
 
   // Cancel a booking belonging to the logged-in customer
-  async cancelBooking(userId: string, bookingId: string) {
-    const customer = await this.prisma.customer.findUnique({
-      where: {
-        userId,
-      },
-    });
+  async cancelBooking(
+    userId: string,
+    bookingId: string,
+  ) {
+    const customer =
+      await this.prisma.customer.findUnique({
+        where: {
+          userId,
+        },
+      });
 
     if (!customer) {
-      throw new NotFoundException('Customer profile not found');
+      throw new NotFoundException(
+        'Customer profile not found',
+      );
     }
 
-    const booking = await this.prisma.booking.findFirst({
-      where: {
-        id: bookingId,
-        customerId: customer.id,
-      },
-    });
+    const booking =
+      await this.prisma.booking.findFirst({
+        where: {
+          id: bookingId,
+          customerId: customer.id,
+        },
+      });
 
     if (!booking) {
-      throw new NotFoundException('Booking not found');
+      throw new NotFoundException(
+        'Booking not found',
+      );
     }
 
     if (booking.status === 'CANCELLED') {
@@ -173,7 +195,7 @@ export class BookingsService {
     });
   }
 
-  // Generate a unique-looking customer booking reference
+  // Generate booking reference
   private generateBookingReference(): string {
     const timestamp = Date.now()
       .toString(36)

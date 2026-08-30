@@ -119,7 +119,7 @@ model Booking {
 
   serviceType     ServiceType
   distanceKm      Decimal     @db.Decimal(8, 2)
-  durationMinutes Int?  
+  durationMinutes Int?
 
   pickupAddress  String
   dropoffAddress String
@@ -221,4 +221,27 @@ model PricingRule {
   updatedAt DateTime @updatedAt
 
   @@unique([serviceType])
+}
+
+model Quote {
+  id String @id @default(cuid())
+
+  serviceType ServiceType
+
+  pickupAddress  String
+  dropoffAddress String
+  pickupDateTime DateTime
+
+  distanceKm      Decimal @db.Decimal(8, 2)
+  durationMinutes Int
+
+  totalAmount Decimal @db.Decimal(10, 2)
+  currency    String  @default("EUR")
+
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
 }
