@@ -117,8 +117,9 @@ model Booking {
   driverId   String?
   vehicleId  String?
 
-  serviceType ServiceType
-  distanceKm  Decimal     @db.Decimal(8, 2)
+  serviceType     ServiceType
+  distanceKm      Decimal     @db.Decimal(8, 2)
+  durationMinutes Int?  
 
   pickupAddress  String
   dropoffAddress String

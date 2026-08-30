@@ -9,10 +9,13 @@ import { ConfigService } from '@nestjs/config';
 export class MapsService {
   constructor(private readonly configService: ConfigService) {}
 
-  async getDrivingDistance(
+  async getDrivingRoute(
     origin: string,
     destination: string,
-  ): Promise<number> {
+  ): Promise<{
+    distanceKm: number;
+    durationMinutes: number;
+  }> {
     const apiKey =
       this.configService.get<string>('GOOGLE_MAPS_API_KEY');
 
@@ -29,7 +32,8 @@ export class MapsService {
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': apiKey,
-          'X-Goog-FieldMask': 'routes.distanceMeters',
+          'X-Goog-FieldMask':
+            'routes.distanceMeters,routes.duration',
         },
         body: JSON.stringify({
           origin: {
@@ -54,21 +58,23 @@ export class MapsService {
       );
 
       throw new BadGatewayException(
-        'Unable to calculate route distance',
+        'Unable to calculate driving route',
       );
     }
 
     const data = (await response.json()) as {
       routes?: Array<{
         distanceMeters?: number;
+        duration?: string;
       }>;
     };
 
-    const distanceMeters = data.routes?.[0]?.distanceMeters;
+    const route = data.routes?.[0];
 
     if (
-      distanceMeters === undefined ||
-      distanceMeters === null
+      !route ||
+      route.distanceMeters === undefined ||
+      !route.duration
     ) {
       throw new BadGatewayException(
         'No driving route found between pickup and destination',
@@ -76,6 +82,28 @@ export class MapsService {
     }
 
     // Convert metres → kilometres
-    return Number((distanceMeters / 1000).toFixed(2));
+    const distanceKm = Number(
+      (route.distanceMeters / 1000).toFixed(2),
+    );
+
+    // Google duration is returned in seconds, e.g. "1845s"
+    const durationSeconds = Number(
+      route.duration.replace('s', ''),
+    );
+
+    if (Number.isNaN(durationSeconds)) {
+      throw new BadGatewayException(
+        'Invalid route duration returned by Google Maps',
+      );
+    }
+
+    const durationMinutes = Math.ceil(
+      durationSeconds / 60,
+    );
+
+    return {
+      distanceKm,
+      durationMinutes,
+    };
   }
 }

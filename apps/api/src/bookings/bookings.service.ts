@@ -29,14 +29,17 @@ export class BookingsService {
       throw new NotFoundException('Customer profile not found');
     }
 
-    // Calculate real driving distance using Google Routes API
-    const distanceKm =
-      await this.mapsService.getDrivingDistance(
-        dto.pickupAddress,
-        dto.dropoffAddress,
-      );
+    // Calculate real driving distance and duration
+    // using Google Routes API
+    const {
+      distanceKm,
+      durationMinutes,
+    } = await this.mapsService.getDrivingRoute(
+      dto.pickupAddress,
+      dto.dropoffAddress,
+    );
 
-    // Calculate the fare using the real driving distance
+    // Calculate fare using the real driving distance
     const quote = await this.pricingService.calculateQuote({
       serviceType: dto.serviceType,
       distanceKm,
@@ -52,6 +55,7 @@ export class BookingsService {
 
         serviceType: dto.serviceType,
         distanceKm,
+        durationMinutes,
 
         pickupAddress: dto.pickupAddress,
         dropoffAddress: dto.dropoffAddress,
