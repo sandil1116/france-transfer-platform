@@ -3,9 +3,7 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
-  IsPositive,
   IsString,
   Max,
   Min,
@@ -16,10 +14,6 @@ import { ServiceType } from '../../generated/prisma/enums';
 export class CreateBookingDto {
   @IsEnum(ServiceType)
   serviceType!: ServiceType;
-
-  @IsNumber()
-  @IsPositive()
-  distanceKm!: number;
 
   @IsString()
   @IsNotEmpty()

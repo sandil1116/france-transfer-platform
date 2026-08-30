@@ -6,6 +6,7 @@ import {
 
 import { PrismaService } from '../prisma/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
+import { MapsService } from '../maps/maps.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class BookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pricingService: PricingService,
+    private readonly mapsService: MapsService,
   ) {}
 
   // Create a new booking
@@ -27,13 +29,21 @@ export class BookingsService {
       throw new NotFoundException('Customer profile not found');
     }
 
-    const reference = this.generateBookingReference();
+    // Calculate real driving distance using Google Routes API
+    const distanceKm =
+      await this.mapsService.getDrivingDistance(
+        dto.pickupAddress,
+        dto.dropoffAddress,
+      );
 
+    // Calculate the fare using the real driving distance
     const quote = await this.pricingService.calculateQuote({
       serviceType: dto.serviceType,
-      distanceKm: dto.distanceKm,
+      distanceKm,
       pickupDateTime: dto.pickupDateTime,
     });
+
+    const reference = this.generateBookingReference();
 
     return this.prisma.booking.create({
       data: {
@@ -41,7 +51,7 @@ export class BookingsService {
         customerId: customer.id,
 
         serviceType: dto.serviceType,
-        distanceKm: dto.distanceKm,
+        distanceKm,
 
         pickupAddress: dto.pickupAddress,
         dropoffAddress: dto.dropoffAddress,
@@ -132,7 +142,9 @@ export class BookingsService {
     }
 
     if (booking.status === 'CANCELLED') {
-      throw new BadRequestException('Booking is already cancelled');
+      throw new BadRequestException(
+        'Booking is already cancelled',
+      );
     }
 
     if (booking.status === 'COMPLETED') {
@@ -159,7 +171,10 @@ export class BookingsService {
 
   // Generate a unique-looking customer booking reference
   private generateBookingReference(): string {
-    const timestamp = Date.now().toString(36).toUpperCase();
+    const timestamp = Date.now()
+      .toString(36)
+      .toUpperCase();
+
     const random = Math.random()
       .toString(36)
       .substring(2, 6)

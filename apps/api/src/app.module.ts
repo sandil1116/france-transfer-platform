@@ -13,6 +13,7 @@ import { AdminModule } from './admin/admin.module';
 import { DriversModule } from './drivers/drivers.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { PricingModule } from './pricing/pricing.module';
+import { MapsModule } from './maps/maps.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { PricingModule } from './pricing/pricing.module';
     DriversModule,
     VehiclesModule,
     PricingModule,
+    MapsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
