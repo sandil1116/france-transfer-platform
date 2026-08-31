@@ -15,45 +15,61 @@ export class BookingsService {
 
   // Create a booking using a previously generated quote
   async create(userId: string, dto: CreateBookingDto) {
-    const customer = await this.prisma.customer.findUnique({
+  const customer = await this.prisma.customer.findUnique({
+    where: {
+      userId,
+    },
+  });
+
+  if (!customer) {
+    throw new NotFoundException(
+      'Customer profile not found',
+    );
+  }
+
+  const quote = await this.prisma.quote.findUnique({
+    where: {
+      id: dto.quoteId,
+    },
+  });
+
+  if (!quote) {
+    throw new NotFoundException(
+      'Quote not found',
+    );
+  }
+
+  if (quote.expiresAt <= new Date()) {
+    throw new BadRequestException(
+      'Quote has expired. Please request a new quote.',
+    );
+  }
+
+  // Check whether this quote has already created a booking
+  const existingBooking =
+    await this.prisma.booking.findUnique({
       where: {
-        userId,
+        quoteId: quote.id,
       },
     });
 
-    if (!customer) {
-      throw new NotFoundException(
-        'Customer profile not found',
-      );
-    }
+  if (existingBooking) {
+    throw new BadRequestException(
+      'This quote has already been used to create a booking.',
+    );
+  }
 
-    // Find the saved quote
-    const quote = await this.prisma.quote.findUnique({
-      where: {
-        id: dto.quoteId,
-      },
-    });
+  const reference =
+    this.generateBookingReference();
 
-    if (!quote) {
-      throw new NotFoundException(
-        'Quote not found',
-      );
-    }
-
-    // Check whether the quote has expired
-    if (quote.expiresAt <= new Date()) {
-      throw new BadRequestException(
-        'Quote has expired. Please request a new quote.',
-      );
-    }
-
-    const reference =
-      this.generateBookingReference();
-
-    // Create booking using the locked quote values
-    return this.prisma.booking.create({
+  try {
+    return await this.prisma.booking.create({
       data: {
         reference,
+
+        // Permanently link this booking to the quote
+        quoteId: quote.id,
+
         customerId: customer.id,
 
         serviceType: quote.serviceType,
@@ -75,7 +91,23 @@ export class BookingsService {
         currency: quote.currency,
       },
     });
+  } catch (error) {
+    // The unique quoteId constraint also protects against
+    // two requests trying to use the same quote simultaneously.
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 'P2002'
+    ) {
+      throw new BadRequestException(
+        'This quote has already been used to create a booking.',
+      );
+    }
+
+    throw error;
   }
+}
 
   // Get all bookings belonging to the logged-in customer
   async findMyBookings(userId: string) {

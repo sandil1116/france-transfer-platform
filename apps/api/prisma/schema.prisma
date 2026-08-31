@@ -111,8 +111,12 @@ model Vehicle {
 }
 
 model Booking {
-  id         String  @id @default(cuid())
-  reference  String  @unique
+  id        String @id @default(cuid())
+  reference String @unique
+
+  quoteId String? @unique
+  quote   Quote?  @relation(fields: [quoteId], references: [id])
+
   customerId String
   driverId   String?
   vehicleId  String?
@@ -242,6 +246,8 @@ model Quote {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  booking Booking?
 
   @@index([expiresAt])
 }
