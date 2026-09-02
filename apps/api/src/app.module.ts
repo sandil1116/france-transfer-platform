@@ -14,6 +14,7 @@ import { DriversModule } from './drivers/drivers.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { PricingModule } from './pricing/pricing.module';
 import { MapsModule } from './maps/maps.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { MapsModule } from './maps/maps.module';
     VehiclesModule,
     PricingModule,
     MapsModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
