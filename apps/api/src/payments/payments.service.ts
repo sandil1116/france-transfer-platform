@@ -34,6 +34,8 @@ export class PaymentsService {
     userId: string,
     bookingId: string,
   ) {
+    // Find the customer profile belonging to
+    // the currently logged-in user.
     const customer =
       await this.prisma.customer.findUnique({
         where: {
@@ -47,6 +49,8 @@ export class PaymentsService {
       );
     }
 
+    // Make sure this booking belongs to
+    // the logged-in customer.
     const booking =
       await this.prisma.booking.findFirst({
         where: {
@@ -61,6 +65,7 @@ export class PaymentsService {
       );
     }
 
+    // Only pending bookings should be payable.
     if (booking.status !== 'PENDING') {
       throw new BadRequestException(
         'Only pending bookings can be paid',
@@ -75,6 +80,8 @@ export class PaymentsService {
       );
     }
 
+    // Prevent multiple active/successful payments
+    // being created for the same booking.
     const existingPayment =
       await this.prisma.payment.findFirst({
         where: {
@@ -91,6 +98,7 @@ export class PaymentsService {
       );
     }
 
+    // Stripe expects EUR amounts in cents.
     const amountInCents = Math.round(
       Number(totalAmount) * 100,
     );
@@ -101,6 +109,7 @@ export class PaymentsService {
       );
     }
 
+    // Create the Stripe PaymentIntent.
     const paymentIntent =
       await this.stripe.paymentIntents.create({
         amount: amountInCents,
@@ -113,9 +122,14 @@ export class PaymentsService {
 
         automatic_payment_methods: {
           enabled: true,
+
+          // Prevent redirect-based payment methods
+          // during our current checkout flow.
+          allow_redirects: 'never',
         },
       });
 
+    // Save the Stripe payment in our own database.
     await this.prisma.payment.create({
       data: {
         bookingId: booking.id,
@@ -153,6 +167,7 @@ export class PaymentsService {
 
     let event: Stripe.Event;
 
+    // Verify that the webhook really came from Stripe.
     try {
       event = this.stripe.webhooks.constructEvent(
         rawBody,
@@ -165,6 +180,7 @@ export class PaymentsService {
       );
     }
 
+    // Handle successful payments.
     if (event.type === 'payment_intent.succeeded') {
       const paymentIntent =
         event.data.object as Stripe.PaymentIntent;
@@ -182,6 +198,8 @@ export class PaymentsService {
   private async handlePaymentSucceeded(
     paymentIntent: Stripe.PaymentIntent,
   ) {
+    // Find our local Payment using the
+    // Stripe PaymentIntent ID.
     const payment =
       await this.prisma.payment.findUnique({
         where: {
@@ -189,16 +207,20 @@ export class PaymentsService {
         },
       });
 
+    // Ignore Stripe events that do not belong
+    // to a payment stored in our database.
     if (!payment) {
       return;
     }
 
-    // Stripe can retry the same webhook.
+    // Stripe may send the same webhook more than once.
+    // Do not process an already-paid payment again.
     if (payment.status === 'PAID') {
       return;
     }
 
     await this.prisma.$transaction(async (tx) => {
+      // Mark the payment as successful.
       await tx.payment.update({
         where: {
           id: payment.id,
@@ -216,6 +238,7 @@ export class PaymentsService {
           },
         });
 
+      // A successful payment confirms the booking.
       if (
         booking &&
         booking.status === 'PENDING'
