@@ -34,8 +34,6 @@ export class PaymentsService {
     userId: string,
     bookingId: string,
   ) {
-    // Find the customer profile belonging to
-    // the currently logged-in user.
     const customer =
       await this.prisma.customer.findUnique({
         where: {
@@ -49,8 +47,6 @@ export class PaymentsService {
       );
     }
 
-    // Make sure this booking belongs to
-    // the logged-in customer.
     const booking =
       await this.prisma.booking.findFirst({
         where: {
@@ -65,7 +61,6 @@ export class PaymentsService {
       );
     }
 
-    // Only pending bookings should be payable.
     if (booking.status !== 'PENDING') {
       throw new BadRequestException(
         'Only pending bookings can be paid',
@@ -80,25 +75,6 @@ export class PaymentsService {
       );
     }
 
-    // Prevent multiple active/successful payments
-    // being created for the same booking.
-    const existingPayment =
-      await this.prisma.payment.findFirst({
-        where: {
-          bookingId: booking.id,
-          status: {
-            in: ['PENDING', 'PAID'],
-          },
-        },
-      });
-
-    if (existingPayment) {
-      throw new BadRequestException(
-        'A payment already exists for this booking',
-      );
-    }
-
-    // Stripe expects EUR amounts in cents.
     const amountInCents = Math.round(
       Number(totalAmount) * 100,
     );
@@ -109,27 +85,160 @@ export class PaymentsService {
       );
     }
 
-    // Create the Stripe PaymentIntent.
-    const paymentIntent =
-      await this.stripe.paymentIntents.create({
-        amount: amountInCents,
-        currency: booking.currency.toLowerCase(),
-
-        metadata: {
+    /*
+     * A completed payment means this booking
+     * must never receive another PaymentIntent.
+     */
+    const paidPayment =
+      await this.prisma.payment.findFirst({
+        where: {
           bookingId: booking.id,
-          bookingReference: booking.reference,
-        },
-
-        automatic_payment_methods: {
-          enabled: true,
-
-          // Prevent redirect-based payment methods
-          // during our current checkout flow.
-          allow_redirects: 'never',
+          status: 'PAID',
         },
       });
 
-    // Save the Stripe payment in our own database.
+    if (paidPayment) {
+      throw new BadRequestException(
+        'This booking has already been paid',
+      );
+    }
+
+    /*
+     * If a PENDING payment already exists,
+     * reuse the existing Stripe PaymentIntent.
+     *
+     * This protects us from normal duplicate
+     * requests such as double-clicking Pay or
+     * retrying after a network interruption.
+     */
+    const pendingPayment =
+      await this.prisma.payment.findFirst({
+        where: {
+          bookingId: booking.id,
+          status: 'PENDING',
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
+
+    if (
+      pendingPayment &&
+      pendingPayment.providerRef
+    ) {
+      try {
+        const existingIntent =
+          await this.stripe.paymentIntents.retrieve(
+            pendingPayment.providerRef,
+          );
+
+        /*
+         * Only reuse an intent that Stripe still
+         * considers usable.
+         */
+        if (
+          existingIntent.status ===
+            'requires_payment_method' ||
+          existingIntent.status ===
+            'requires_confirmation' ||
+          existingIntent.status ===
+            'requires_action' ||
+          existingIntent.status ===
+            'processing'
+        ) {
+          return {
+            paymentIntentId: existingIntent.id,
+            clientSecret:
+              existingIntent.client_secret,
+            amount: pendingPayment.amount,
+            currency: pendingPayment.currency,
+            reused: true,
+          };
+        }
+
+        /*
+         * If Stripe says the intent succeeded but
+         * our webhook has not updated the database
+         * yet, do not create another payment.
+         */
+        if (
+          existingIntent.status === 'succeeded'
+        ) {
+          throw new BadRequestException(
+            'Payment has already succeeded and is being confirmed',
+          );
+        }
+
+        /*
+         * A cancelled Stripe intent cannot be reused.
+         * Mark our local attempt as FAILED so a new
+         * payment attempt can safely be created.
+         */
+        if (
+          existingIntent.status === 'canceled'
+        ) {
+          await this.prisma.payment.update({
+            where: {
+              id: pendingPayment.id,
+            },
+            data: {
+              status: 'FAILED',
+            },
+          });
+        }
+      } catch (error) {
+        if (
+          error instanceof BadRequestException
+        ) {
+          throw error;
+        }
+
+        /*
+         * Do not silently create another Stripe
+         * payment if Stripe could not be reached.
+         * Otherwise a temporary network problem
+         * could create duplicate payment attempts.
+         */
+        throw new BadRequestException(
+          'Unable to verify the existing payment attempt. Please try again.',
+        );
+      }
+    }
+
+    /*
+     * No reusable payment exists.
+     *
+     * FAILED payments are intentionally ignored
+     * here so the customer can try paying again.
+     */
+    const paymentIntent =
+      await this.stripe.paymentIntents.create(
+        {
+          amount: amountInCents,
+          currency:
+            booking.currency.toLowerCase(),
+
+          metadata: {
+            bookingId: booking.id,
+            bookingReference:
+              booking.reference,
+          },
+
+          automatic_payment_methods: {
+            enabled: true,
+            allow_redirects: 'never',
+          },
+        },
+        {
+          /*
+           * Protect Stripe itself from receiving
+           * the same create request more than once
+           * during a short-lived request retry.
+           */
+          idempotencyKey: `booking-${booking.id}-payment-${Date.now()}`,
+        },
+      );
+
     await this.prisma.payment.create({
       data: {
         bookingId: booking.id,
@@ -146,6 +255,7 @@ export class PaymentsService {
       clientSecret: paymentIntent.client_secret,
       amount: totalAmount,
       currency: booking.currency,
+      reused: false,
     };
   }
 
@@ -167,27 +277,58 @@ export class PaymentsService {
 
     let event: Stripe.Event;
 
-    // Verify that the webhook really came from Stripe.
     try {
-      event = this.stripe.webhooks.constructEvent(
-        rawBody,
-        signature,
-        this.webhookSecret,
-      );
+      event =
+        this.stripe.webhooks.constructEvent(
+          rawBody,
+          signature,
+          this.webhookSecret,
+        );
     } catch {
       throw new BadRequestException(
         'Invalid Stripe webhook signature',
       );
     }
 
-    // Handle successful payments.
-    if (event.type === 'payment_intent.succeeded') {
-      const paymentIntent =
-        event.data.object as Stripe.PaymentIntent;
+    switch (event.type) {
+      case 'payment_intent.succeeded': {
+        const paymentIntent =
+          event.data
+            .object as Stripe.PaymentIntent;
 
-      await this.handlePaymentSucceeded(
-        paymentIntent,
-      );
+        await this.handlePaymentSucceeded(
+          paymentIntent,
+        );
+
+        break;
+      }
+
+      case 'payment_intent.payment_failed': {
+        const paymentIntent =
+          event.data
+            .object as Stripe.PaymentIntent;
+
+        await this.handlePaymentFailed(
+          paymentIntent,
+        );
+
+        break;
+      }
+
+      case 'payment_intent.canceled': {
+        const paymentIntent =
+          event.data
+            .object as Stripe.PaymentIntent;
+
+        await this.handlePaymentCanceled(
+          paymentIntent,
+        );
+
+        break;
+      }
+
+      default:
+        break;
     }
 
     return {
@@ -198,8 +339,6 @@ export class PaymentsService {
   private async handlePaymentSucceeded(
     paymentIntent: Stripe.PaymentIntent,
   ) {
-    // Find our local Payment using the
-    // Stripe PaymentIntent ID.
     const payment =
       await this.prisma.payment.findUnique({
         where: {
@@ -207,42 +346,133 @@ export class PaymentsService {
         },
       });
 
-    // Ignore Stripe events that do not belong
-    // to a payment stored in our database.
     if (!payment) {
       return;
     }
 
-    // Stripe may send the same webhook more than once.
-    // Do not process an already-paid payment again.
+    // Stripe may retry the webhook.
     if (payment.status === 'PAID') {
       return;
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      // Mark the payment as successful.
-      await tx.payment.update({
+    const booking =
+      await this.prisma.booking.findUnique({
         where: {
-          id: payment.id,
-        },
-        data: {
-          status: 'PAID',
-          paidAt: new Date(),
+          id: payment.bookingId,
         },
       });
 
-      const booking =
-        await tx.booking.findUnique({
+    if (!booking) {
+      throw new BadRequestException(
+        'Booking linked to payment was not found',
+      );
+    }
+
+    const stripeBookingId =
+      paymentIntent.metadata.bookingId;
+
+    if (!stripeBookingId) {
+      throw new BadRequestException(
+        'Stripe payment is missing booking metadata',
+      );
+    }
+
+    if (stripeBookingId !== booking.id) {
+      throw new BadRequestException(
+        'Stripe booking ID does not match local booking',
+      );
+    }
+
+    if (booking.totalAmount === null) {
+      throw new BadRequestException(
+        'Booking does not have a payable amount',
+      );
+    }
+
+    const bookingAmountInCents =
+      Math.round(
+        Number(booking.totalAmount) * 100,
+      );
+
+    const paymentAmountInCents =
+      Math.round(
+        Number(payment.amount) * 100,
+      );
+
+    if (
+      paymentIntent.amount !==
+      bookingAmountInCents
+    ) {
+      throw new BadRequestException(
+        'Stripe payment amount does not match booking amount',
+      );
+    }
+
+    /*
+     * For a successful PaymentIntent, verify
+     * Stripe actually received the full amount.
+     */
+    if (
+      paymentIntent.amount_received !==
+      bookingAmountInCents
+    ) {
+      throw new BadRequestException(
+        'Stripe received amount does not match booking amount',
+      );
+    }
+
+    if (
+      paymentAmountInCents !==
+      bookingAmountInCents
+    ) {
+      throw new BadRequestException(
+        'Stored payment amount does not match booking amount',
+      );
+    }
+
+    const stripeCurrency =
+      paymentIntent.currency.toUpperCase();
+
+    const bookingCurrency =
+      booking.currency.toUpperCase();
+
+    const paymentCurrency =
+      payment.currency.toUpperCase();
+
+    if (
+      stripeCurrency !== bookingCurrency
+    ) {
+      throw new BadRequestException(
+        'Stripe payment currency does not match booking currency',
+      );
+    }
+
+    if (
+      paymentCurrency !== bookingCurrency
+    ) {
+      throw new BadRequestException(
+        'Stored payment currency does not match booking currency',
+      );
+    }
+
+    if (booking.status !== 'PENDING') {
+      throw new BadRequestException(
+        'Booking is not awaiting payment',
+      );
+    }
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        await tx.payment.update({
           where: {
-            id: payment.bookingId,
+            id: payment.id,
+          },
+          data: {
+            status: 'PAID',
+            paidAt: new Date(),
           },
         });
 
-      // A successful payment confirms the booking.
-      if (
-        booking &&
-        booking.status === 'PENDING'
-      ) {
         await tx.booking.update({
           where: {
             id: booking.id,
@@ -251,7 +481,129 @@ export class PaymentsService {
             status: 'CONFIRMED',
           },
         });
-      }
+      },
+    );
+  }
+
+  private async handlePaymentFailed(
+    paymentIntent: Stripe.PaymentIntent,
+  ) {
+    const payment =
+      await this.prisma.payment.findUnique({
+        where: {
+          providerRef: paymentIntent.id,
+        },
+      });
+
+    if (!payment) {
+      return;
+    }
+
+    // Never downgrade a successful payment.
+    if (payment.status === 'PAID') {
+      return;
+    }
+
+    // Repeated webhook = no additional work.
+    if (payment.status === 'FAILED') {
+      return;
+    }
+
+    const booking =
+      await this.prisma.booking.findUnique({
+        where: {
+          id: payment.bookingId,
+        },
+      });
+
+    if (!booking) {
+      throw new BadRequestException(
+        'Booking linked to payment was not found',
+      );
+    }
+
+    const stripeBookingId =
+      paymentIntent.metadata.bookingId;
+
+    if (
+      !stripeBookingId ||
+      stripeBookingId !== booking.id
+    ) {
+      throw new BadRequestException(
+        'Stripe booking ID does not match local booking',
+      );
+    }
+
+    await this.prisma.payment.update({
+      where: {
+        id: payment.id,
+      },
+      data: {
+        status: 'FAILED',
+      },
     });
+
+    /*
+     * Booking deliberately stays PENDING.
+     * The customer can make another attempt.
+     */
+  }
+
+  private async handlePaymentCanceled(
+    paymentIntent: Stripe.PaymentIntent,
+  ) {
+    const payment =
+      await this.prisma.payment.findUnique({
+        where: {
+          providerRef: paymentIntent.id,
+        },
+      });
+
+    if (!payment) {
+      return;
+    }
+
+    if (
+      payment.status === 'PAID' ||
+      payment.status === 'FAILED'
+    ) {
+      return;
+    }
+
+    const booking =
+      await this.prisma.booking.findUnique({
+        where: {
+          id: payment.bookingId,
+        },
+      });
+
+    if (!booking) {
+      throw new BadRequestException(
+        'Booking linked to payment was not found',
+      );
+    }
+
+    const stripeBookingId =
+      paymentIntent.metadata.bookingId;
+
+    if (
+      !stripeBookingId ||
+      stripeBookingId !== booking.id
+    ) {
+      throw new BadRequestException(
+        'Stripe booking ID does not match local booking',
+      );
+    }
+
+    await this.prisma.payment.update({
+      where: {
+        id: payment.id,
+      },
+      data: {
+        status: 'FAILED',
+      },
+    });
+
+    // Booking remains PENDING.
   }
 }
