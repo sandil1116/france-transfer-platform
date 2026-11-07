@@ -1,69 +1,183 @@
-import Image from "next/image";
+
+"use client";
+
+import { useState, type FormEvent } from "react";
 
 export default function Home() {
+  const [pickup, setPickup] = useState("");
+  const [destination, setDestination] = useState("");
+  const [date, setDate] = useState("");
+  const [passengers, setPassengers] = useState("2");
+  const [submitted, setSubmitted] = useState(false);
+
+  function handleSearch(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSubmitted(true);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main>
+      <header className="navbar">
+        <a className="brand" href="/">FRANCE<span>TRANSFER</span></a>
+        <nav>
+          <a href="#home">Home</a>
+          <a href="#services">Services</a>
+          <a href="#why-us">Why Us</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <a className="nav-button" href="#booking">Book Your Ride</a>
+      </header>
+
+      <section className="hero" id="home">
+        <div className="hero-content">
+          <p className="eyebrow">PREMIUM PRIVATE TRANSFERS IN FRANCE</p>
+          <h1>Experience France<br />in Comfort & Style</h1>
+          <p className="hero-subtitle">
+            Private airport transfers, professional chauffeurs,
+            and unforgettable journeys across France.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+          <a href="#booking" className="primary-button">
+            Book Your Transfer →
           </a>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section className="booking-section" id="booking">
+        <div className="booking-card">
+          <div className="section-heading">
+            <p className="eyebrow">PLAN YOUR JOURNEY</p>
+            <h2>Book Your Private Transfer</h2>
+            <p>Tell us where you're going. We'll take care of the rest.</p>
+          </div>
+
+          <form className="booking-form" onSubmit={handleSearch}>
+            <label>
+              Pickup Location
+              <input
+                type="text"
+                placeholder="e.g. Paris CDG Airport"
+                value={pickup}
+                onChange={(e) => setPickup(e.target.value)}
+                required
+              />
+            </label>
+
+            <label>
+              Drop-off Location
+              <input
+                type="text"
+                placeholder="e.g. Eiffel Tower, Paris"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                required
+              />
+            </label>
+
+            <label>
+              Travel Date
+              <input
+                type="date"
+                value={date}
+                min={new Date().toLocaleDateString("en-CA")}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </label>
+
+            <label>
+              Passengers
+              <select
+                value={passengers}
+                onChange={(e) => setPassengers(e.target.value)}
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  <option key={n} value={n}>{n} Passenger{n > 1 ? "s" : ""}</option>
+                ))}
+              </select>
+            </label>
+
+            <button className="search-button" type="submit">
+              Search Transfer →
+            </button>
+          </form>
+
+          {submitted && (
+            <div className="booking-result" role="status">
+              <strong>Your journey details</strong>
+              <p>{pickup} → {destination}</p>
+              <p>{date} · {passengers} passenger(s)</p>
+              <small>
+                Frontend preview only. Live prices and booking confirmation
+                will be enabled when we connect the backend.
+              </small>
+              <button onClick={() => setSubmitted(false)}>
+                Edit journey
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="services-section" id="services">
+        <div className="section-heading">
+          <p className="eyebrow">WHAT WE OFFER</p>
+          <h2>Our Premium Services</h2>
+          <p>Reliable, comfortable and personalised transportation.</p>
+        </div>
+
+        <div className="services-grid">
+          <article className="service-card">
+            <div className="service-icon">✈</div>
+            <h3>Airport Transfers</h3>
+            <p>
+              Convenient private transfers between airports,
+              hotels and destinations across France.
+            </p>
+          </article>
+
+          <article className="service-card">
+            <div className="service-icon">🚘</div>
+            <h3>Private Chauffeur</h3>
+            <p>
+              Comfortable, personalised transportation
+              for business and leisure travel.
+            </p>
+          </article>
+
+          <article className="service-card">
+            <div className="service-icon">🗼</div>
+            <h3>Private Tours</h3>
+            <p>
+              Discover iconic French destinations through
+              private, flexible sightseeing experiences.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="why-section" id="why-us">
+        <div className="section-heading">
+          <p className="eyebrow">TRAVEL WITH CONFIDENCE</p>
+          <h2>Why Choose Us?</h2>
+        </div>
+        <div className="features-grid">
+          <div><h3>Professional Service</h3><p>Travel with confidence and comfort.</p></div>
+          <div><h3>Private Transfers</h3><p>Enjoy your journey without shared rides.</p></div>
+          <div><h3>Easy Reservations</h3><p>A convenient online booking experience.</p></div>
+        </div>
+      </section>
+
+      <section className="contact-section" id="contact">
+        <h2>Ready to Explore France?</h2>
+        <p>Start planning your next private journey.</p>
+        <a className="primary-button" href="#booking">Plan Your Journey →</a>
+      </section>
+
+      <footer>
+        <a className="brand" href="/">FRANCE<span>TRANSFER</span></a>
+        <p>Private transfers and travel experiences in France.</p>
+        <p>© {new Date().getFullYear()} France Transfer. All rights reserved.</p>
+      </footer>
+    </main>
   );
 }
