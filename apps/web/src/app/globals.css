@@ -289,3 +289,347 @@ footer p {
 
   .contact-section h2 { font-size: 32px; }
 }
+
+/* Booking trip type tabs */
+
+.trip-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.trip-tabs button {
+  border: 1px solid #d9dee6;
+  background: white;
+  padding: 13px 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  color: #253249;
+}
+
+.trip-tabs button.active {
+  background: #101c30;
+  color: white;
+  border-color: #101c30;
+}
+
+.trip-tabs button:hover {
+  border-color: #c7a56b;
+}
+/* Improved premium service cards */
+
+.services-section {
+  padding: 100px 7%;
+  background: #f9fafb;
+}
+
+.services-grid {
+  max-width: 1200px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.luxury-card {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e9ebee;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  transition: transform 0.28s ease, box-shadow 0.28s ease;
+  padding: 0;
+}
+
+.luxury-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+}
+
+.service-card-image {
+  height: 220px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+}
+
+.service-card-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(16, 28, 48, 0.55),
+    rgba(16, 28, 48, 0.12)
+  );
+}
+
+.service-airport {
+  background-image: url("/images/Airport Transfer.jpg");;
+}
+
+.service-chauffeur {
+  background-image: url("/images/Airport Chauffeur.jpg");
+}
+
+.service-tour {
+  background-image: url("/images/private tours.jpg");
+}
+
+.service-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.92);
+  color: #101c30;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.service-card-content {
+  padding: 28px 24px 26px;
+}
+
+.service-card-content h3 {
+  color: #101c30;
+  margin: 0 0 14px;
+  font-size: 28px;
+  font-family: Georgia, serif;
+}
+
+.service-card-content p {
+  color: #6a7381;
+  line-height: 1.8;
+  font-size: 15px;
+  margin-bottom: 18px;
+}
+
+.service-link {
+  color: #c7a56b;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.service-link:hover {
+  color: #101c30;
+}
+
+@media (max-width: 900px) {
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .service-card-image {
+    height: 240px;
+  }
+}
+
+
+/* POPULAR TRANSFER ROUTES */
+
+.popular-routes {
+  padding: 100px 7%;
+  background: #fff;
+}
+
+.routes-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.route-card {
+  background: linear-gradient(135deg, #172940, #101c30);
+  color: white;
+  border-radius: 15px;
+  overflow: hidden;
+  min-height: 320px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.route-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 18px 35px rgba(16, 28, 48, 0.2);
+}
+
+.route-number {
+  font-family: Georgia, serif;
+  font-size: 55px;
+  color: #c7a56b;
+  opacity: 0.8;
+}
+
+.route-label {
+  color: #c7a56b;
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.route-details h3 {
+  font-family: Georgia, serif;
+  font-size: 27px;
+  margin: 14px 0 8px;
+}
+
+.route-details p {
+  color: #c6ced8;
+  font-size: 15px;
+  margin-bottom: 28px;
+}
+
+.route-link {
+  display: inline-block;
+  color: #e3bb7a;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.route-link:hover {
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .routes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .popular-routes {
+    padding: 65px 7%;
+  }
+
+  .route-card {
+    min-height: 270px;
+  }
+}
+
+
+
+/* LIVE TRANSFER QUOTATION */
+
+.search-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.live-quote {
+  margin-top: 30px;
+  padding: 30px;
+  border-radius: 14px;
+  background: #f8f9fb;
+  border: 1px solid #e2e6ec;
+}
+
+.live-quote h3 {
+  font-family: Georgia, serif;
+  font-size: 28px;
+  color: #101c30;
+  margin: 5px 0 22px;
+}
+
+.quote-route {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e2e6ec;
+}
+
+.quote-route strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.quote-route span {
+  color: #c7a56b;
+  font-size: 22px;
+}
+
+.quote-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  margin-top: 24px;
+}
+
+.quote-stats > div {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quote-stats small {
+  color: #737e8b;
+}
+
+.quote-stats strong {
+  color: #101c30;
+  font-size: 22px;
+}
+
+.quote-price {
+  border-top: 1px solid #e2e6ec;
+  margin-top: 26px;
+  padding-top: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.quote-price span {
+  font-weight: 700;
+  color: #101c30;
+}
+
+.quote-price strong {
+  color: #b08a4b;
+  font-size: 36px;
+  font-family: Georgia, serif;
+}
+
+.quote-note {
+  margin-top: 16px;
+  color: #687485;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.quote-error {
+  background: #fff1f0;
+  color: #a32520;
+  border: 1px solid #e7b6b2;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 20px;
+}
+
+@media (max-width: 650px) {
+  .live-quote {
+    padding: 20px;
+  }
+
+  .quote-price {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .quote-price strong {
+    font-size: 32px;
+  }
+}
