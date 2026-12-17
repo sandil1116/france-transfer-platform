@@ -1,8 +1,17 @@
 
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import BookingCheckout from "./BookingCheckout";
+import { useEffect, useState, type FormEvent } from "react";
+
+type LocationId =
+  | "CDG"
+  | "ORLY"
+  | "BEAUVAIS"
+  | "DISNEYLAND"
+  | "PARIS_CITY"
+  | "LA_DEFENSE";
+
+type TripType = "one-way" | "return";
 
 type ServiceType =
   | "AIRPORT_TRANSFER"
@@ -11,20 +20,35 @@ type ServiceType =
   | "SIGHTSEEING"
   | "PILOT_TRANSFER";
 
-type TripType = "one-way" | "return";
+const locations: { id: LocationId; label: string }[] = [
+  { id: "CDG", label: "Charles de Gaulle Airport" },
+  { id: "ORLY", label: "Orly Airport" },
+  { id: "BEAUVAIS", label: "Beauvais Airport" },
+  { id: "DISNEYLAND", label: "Disneyland" },
+  {
+    id: "PARIS_CITY",
+    label: "Paris City (hotels & railway stations)",
+  },
+  { id: "LA_DEFENSE", label: "La Défense" },
+];
 
-type Quote = {
-  quoteId: string;
-  serviceType: string;
-  pickupAddress: string;
-  dropoffAddress: string;
-  pickupDateTime: string;
-  distanceKm: number | string;
-  durationMinutes: number | string;
-  totalAmount: number | string;
-  currency: string;
-  expiresAt: string;
-};
+const pickupOrder: LocationId[] = [
+  "CDG",
+  "ORLY",
+  "BEAUVAIS",
+  "DISNEYLAND",
+  "PARIS_CITY",
+  "LA_DEFENSE",
+];
+
+const dropoffOrder: LocationId[] = [
+  "DISNEYLAND",
+  "PARIS_CITY",
+  "LA_DEFENSE",
+  "CDG",
+  "ORLY",
+  "BEAUVAIS",
+];
 
 const services: { value: ServiceType; label: string }[] = [
   { value: "AIRPORT_TRANSFER", label: "Airport Transfer" },
@@ -34,273 +58,118 @@ const services: { value: ServiceType; label: string }[] = [
   { value: "PILOT_TRANSFER", label: "Pilot Transfer" },
 ];
 
-// Convert local France time to UTC.
-// Handles France's winter and summer time offsets.
-function franceDateTimeToISO(date: string, time: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  const [hour, minute] = time.split(":").map(Number);
+// Add the company's confirmed one-way prices here later.
+// Prices are in EUR. Do not assume reverse journeys
+// have the same fare unless the company confirms it.
+const transferPrices: Partial<
+  Record<LocationId, Partial<Record<LocationId, number>>>
+> = {};
 
-  if (
-    ![year, month, day, hour, minute].every(Number.isFinite) ||
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > 31 ||
-    hour < 0 ||
-    hour > 23 ||
-    minute < 0 ||
-    minute > 59
-  ) {
-    return null;
-  }
+function getLocationLabel(id: LocationId) {
+  return locations.find((location) => location.id === id)?.label ?? id;
+}
 
-  const wallTime = Date.UTC(
-    year,
-    month - 1,
-    day,
-    hour,
-    minute
+function getParisDate() {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Paris",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+      .formatToParts(new Date())
+      .map((part) => [part.type, part.value])
   );
 
-  const formatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-
-  const candidates = [
-    wallTime - 2 * 60 * 60 * 1000,
-    wallTime - 1 * 60 * 60 * 1000,
-  ];
-
-  for (const candidate of candidates) {
-    const parts = Object.fromEntries(
-      formatter
-        .formatToParts(new Date(candidate))
-        .map((part) => [part.type, part.value])
-    );
-
-    if (
-      Number(parts.year) === year &&
-      Number(parts.month) === month &&
-      Number(parts.day) === day &&
-      Number(parts.hour) === hour &&
-      Number(parts.minute) === minute
-    ) {
-      return new Date(candidate).toISOString();
-    }
-  }
-
-  return null;
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 export default function BookingForm() {
-  // Service selection
   const [serviceType, setServiceType] =
     useState<ServiceType>("AIRPORT_TRANSFER");
 
-  // Journey details
   const [tripType, setTripType] =
     useState<TripType>("one-way");
 
-  const [pickup, setPickup] = useState("");
-  const [destination, setDestination] = useState("");
+  const [pickup, setPickup] = useState<LocationId>("CDG");
+  const [dropoff, setDropoff] = useState<LocationId>("DISNEYLAND");
 
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [pickupDate, setPickupDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
 
-  // Passenger details
   const [passengers, setPassengers] = useState("2");
   const [luggage, setLuggage] = useState("2");
 
-  // Quote states
   const [todayParis, setTodayParis] = useState("");
-  const [quote, setQuote] = useState<Quote | null>(null);
 
-  const [loading, setLoading] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
   const [error, setError] = useState("");
 
-  const requestRef = useRef<AbortController | null>(null);
-
-  // Get today's date in France.
   useEffect(() => {
-    const parts = Object.fromEntries(
-      new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Paris",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      })
-        .formatToParts(new Date())
-        .map((part) => [part.type, part.value])
-    );
-
-    setTodayParis(
-      `${parts.year}-${parts.month}-${parts.day}`
-    );
-
-    return () => {
-      requestRef.current?.abort();
-    };
+    setTodayParis(getParisDate());
   }, []);
 
-  // Clear previous quotation when journey details change.
-  function resetQuote() {
-    requestRef.current?.abort();
-    requestRef.current = null;
-
-    setQuote(null);
+  function resetSummary() {
+    setShowSummary(false);
     setError("");
-    setLoading(false);
   }
 
-  // Request a real quotation from the NestJS backend.
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError("");
+    setShowSummary(false);
 
-    resetQuote();
+    if (pickup === dropoff) {
+      setError("Please select two different locations.");
+      return;
+    }
 
-    if (
-      pickup.trim().toLowerCase() ===
-      destination.trim().toLowerCase()
-    ) {
-      setError(
-        "Pickup and destination must be different."
-      );
+    if (todayParis && pickupDate < todayParis) {
+      setError("Please select a valid future pickup date.");
       return;
     }
 
     if (
       tripType === "return" &&
-      (!returnDate || returnDate < date)
+      (!returnDate || returnDate < pickupDate)
     ) {
-      setError(
-        "Return date cannot be before the pickup date."
-      );
+      setError("Return date must not be before pickup date.");
       return;
     }
 
-    const pickupDateTime = franceDateTimeToISO(
-      date,
-      time
-    );
-
-    if (!pickupDateTime) {
-      setError(
-        "Invalid pickup date or time in France. Please choose another time."
-      );
-      return;
-    }
-
-    if (
-      new Date(pickupDateTime).getTime() <= Date.now()
-    ) {
-      setError(
-        "Please select a future pickup date and time in France."
-      );
-      return;
-    }
-
-    const controller = new AbortController();
-    requestRef.current = controller;
-
-    setLoading(true);
-
-    try {
-      const response = await fetch("/api/route-quote", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          serviceType,
-          pickupAddress: pickup.trim(),
-          dropoffAddress: destination.trim(),
-          pickupDateTime,
-        }),
-      });
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const message = Array.isArray(data?.message)
-          ? data.message.join(", ")
-          : data?.message;
-
-        throw new Error(
-          typeof message === "string"
-            ? message
-            : "Unable to calculate the transfer price."
-        );
-      }
-
-      if (
-        !data ||
-        typeof data.quoteId !== "string" ||
-        data.totalAmount == null ||
-        !data.currency ||
-        !data.expiresAt
-      ) {
-        throw new Error(
-          "The server returned an incomplete quotation."
-        );
-      }
-
-      if (requestRef.current === controller) {
-        setQuote(data as Quote);
-      }
-    } catch (err) {
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again."
-      );
-    } finally {
-      if (requestRef.current === controller) {
-        requestRef.current = null;
-        setLoading(false);
-      }
-    }
+    setShowSummary(true);
   }
+
+  const outboundFare = transferPrices[pickup]?.[dropoff];
+
+  const displayFare =
+    tripType === "one-way" &&
+    outboundFare !== undefined &&
+    Number.isFinite(outboundFare)
+      ? new Intl.NumberFormat("en-IE", {
+          style: "currency",
+          currency: "EUR",
+        }).format(outboundFare)
+      : null;
 
   return (
     <div className="booking-card">
-      {/* HEADING */}
       <div className="section-heading">
-        <p className="eyebrow">
-          PLAN YOUR JOURNEY
-        </p>
-
+        <p className="eyebrow">PLAN YOUR JOURNEY</p>
         <h2>Book Your Private Transfer</h2>
-
         <p>
-          Discover France with comfortable private
-          transportation.
+          Reliable and comfortable transportation across Paris,
+          airports and Disneyland.
         </p>
       </div>
 
-      {/* TRIP TYPE */}
       <div className="trip-tabs">
         <button
           type="button"
-          className={
-            tripType === "one-way" ? "active" : ""
-          }
+          className={tripType === "one-way" ? "active" : ""}
           onClick={() => {
             setTripType("one-way");
-            resetQuote();
+            resetSummary();
           }}
         >
           One Way
@@ -308,299 +177,202 @@ export default function BookingForm() {
 
         <button
           type="button"
-          className={
-            tripType === "return" ? "active" : ""
-          }
+          className={tripType === "return" ? "active" : ""}
           onClick={() => {
             setTripType("return");
-            resetQuote();
+            resetSummary();
           }}
         >
           Return Trip
         </button>
       </div>
 
-      {/* BOOKING FORM */}
-      <form
-        className="booking-form"
-        onSubmit={handleSubmit}
-      >
-        {/* SERVICE TYPE */}
+      <form className="booking-form" onSubmit={handleSubmit}>
         <label>
           Transfer Service
-
           <select
             value={serviceType}
-            onChange={(e) => {
-              setServiceType(
-                e.target.value as ServiceType
-              );
-              resetQuote();
+            onChange={(event) => {
+              setServiceType(event.target.value as ServiceType);
+              resetSummary();
             }}
           >
             {services.map((service) => (
-              <option
-                key={service.value}
-                value={service.value}
-              >
+              <option key={service.value} value={service.value}>
                 {service.label}
               </option>
             ))}
           </select>
         </label>
 
-        {/* PICKUP */}
+        <div className="transfer-location-grid">
+          <fieldset className="transfer-location-panel">
+            <legend>1. Pick-up From</legend>
+
+            {pickupOrder.map((id) => (
+              <label className="transfer-radio" key={id}>
+                <input
+                  type="radio"
+                  name="pickup-location"
+                  value={id}
+                  checked={pickup === id}
+                  onChange={() => {
+                    setPickup(id);
+                    resetSummary();
+                  }}
+                />
+                <span>{getLocationLabel(id)}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset className="transfer-location-panel">
+            <legend>2. Drop To</legend>
+
+            {dropoffOrder.map((id) => (
+              <label className="transfer-radio" key={id}>
+                <input
+                  type="radio"
+                  name="dropoff-location"
+                  value={id}
+                  checked={dropoff === id}
+                  onChange={() => {
+                    setDropoff(id);
+                    resetSummary();
+                  }}
+                />
+                <span>{getLocationLabel(id)}</span>
+              </label>
+            ))}
+          </fieldset>
+        </div>
+
         <label>
-          Pickup Location
-
-          <input
-            type="text"
-            required
-            value={pickup}
-            placeholder="Paris CDG Airport, France"
-            onChange={(e) => {
-              setPickup(e.target.value);
-              resetQuote();
-            }}
-          />
-        </label>
-
-        {/* DESTINATION */}
-        <label>
-          Drop-off Location
-
-          <input
-            type="text"
-            required
-            value={destination}
-            placeholder="Disneyland Paris, France"
-            onChange={(e) => {
-              setDestination(e.target.value);
-              resetQuote();
-            }}
-          />
-        </label>
-
-        {/* PICKUP DATE */}
-        <label>
-          Pickup Date
-
+          Pick-up Date
           <input
             type="date"
             required
             min={todayParis || undefined}
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              resetQuote();
+            value={pickupDate}
+            onChange={(event) => {
+              setPickupDate(event.target.value);
+              resetSummary();
             }}
           />
         </label>
 
-        {/* PICKUP TIME */}
-        <label>
-          Pickup Time (France)
-
-          <input
-            type="time"
-            required
-            value={time}
-            onChange={(e) => {
-              setTime(e.target.value);
-              resetQuote();
-            }}
-          />
-        </label>
-
-        {/* RETURN DATE */}
         {tripType === "return" && (
           <label>
             Return Date
-
             <input
               type="date"
               required
-              min={date || todayParis || undefined}
+              min={pickupDate || todayParis || undefined}
               value={returnDate}
-              onChange={(e) => {
-                setReturnDate(e.target.value);
-                resetQuote();
+              onChange={(event) => {
+                setReturnDate(event.target.value);
+                resetSummary();
               }}
             />
           </label>
         )}
 
-        {/* PASSENGERS */}
         <label>
           Passengers
-
           <select
             value={passengers}
-            onChange={(e) => {
-              setPassengers(e.target.value);
-              resetQuote();
+            onChange={(event) => {
+              setPassengers(event.target.value);
+              resetSummary();
             }}
           >
-            {Array.from(
-              { length: 8 },
-              (_, i) => i + 1
-            ).map((n) => (
-              <option key={n} value={n}>
-                {n} Passenger{n > 1 ? "s" : ""}
-              </option>
-            ))}
+            {Array.from({ length: 8 }, (_, i) => i + 1).map(
+              (count) => (
+                <option key={count} value={count}>
+                  {count} Passenger{count > 1 ? "s" : ""}
+                </option>
+              )
+            )}
           </select>
         </label>
 
-        {/* LUGGAGE */}
         <label>
           Luggage Pieces
-
           <select
             value={luggage}
-            onChange={(e) => {
-              setLuggage(e.target.value);
-              resetQuote();
+            onChange={(event) => {
+              setLuggage(event.target.value);
+              resetSummary();
             }}
           >
-            {Array.from(
-              { length: 9 },
-              (_, i) => i
-            ).map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? "Bag" : "Bags"}
-              </option>
-            ))}
+            {Array.from({ length: 9 }, (_, i) => i).map(
+              (count) => (
+                <option key={count} value={count}>
+                  {count} {count === 1 ? "Bag" : "Bags"}
+                </option>
+              )
+            )}
           </select>
         </label>
 
-        {/* GET QUOTE BUTTON */}
-        <button
-          className="search-button"
-          type="submit"
-          disabled={loading}
-        >
-          {loading
-            ? "Calculating Your Fare..."
-            : "Get Transfer Quote"}
+        <button type="submit" className="search-button">
+          View Transfer Details
         </button>
       </form>
 
-      {/* RETURN TRIP NOTICE */}
-      {tripType === "return" && (
-        <p className="quote-note">
-          Return-trip pricing is coming soon.
-          The current quote covers the outbound
-          journey only.
-        </p>
-      )}
-
-      {/* ERROR MESSAGE */}
       {error && (
-        <div
-          className="quote-error"
-          role="alert"
-        >
+        <div className="quote-error" role="alert">
           {error}
         </div>
       )}
 
-      {/* LIVE QUOTATION */}
-      {quote && (
-        <div className="live-quote">
-          <p className="eyebrow">
-            YOUR TRANSFER ESTIMATE
-          </p>
+      {showSummary && (
+        <div className="live-quote" role="status">
+          <p className="eyebrow">YOUR SELECTED TRANSFER</p>
+          <h3>Journey Summary</h3>
 
-          <h3>Your Journey Quote</h3>
-
-          {/* ROUTE */}
           <div className="quote-route">
-            <strong>
-              {quote.pickupAddress}
-            </strong>
-
-            <span aria-hidden="true">
-              &darr;
-            </span>
-
-            <strong>
-              {quote.dropoffAddress}
-            </strong>
+            <strong>{getLocationLabel(pickup)}</strong>
+            <span aria-hidden="true">↓</span>
+            <strong>{getLocationLabel(dropoff)}</strong>
           </div>
 
-          {/* DISTANCE AND DURATION */}
           <div className="quote-stats">
             <div>
-              <small>Driving Distance</small>
-
-              <strong>
-                {Number(
-                  quote.distanceKm
-                ).toFixed(1)}{" "}
-                km
-              </strong>
+              <small>Pick-up Date</small>
+              <strong>{pickupDate}</strong>
             </div>
-
             <div>
-              <small>Estimated Travel Time</small>
-
-              <strong>
-                {Math.round(
-                  Number(quote.durationMinutes)
-                )}{" "}
-                min
-              </strong>
+              <small>Passengers</small>
+              <strong>{passengers}</strong>
             </div>
+            <div>
+              <small>Luggage</small>
+              <strong>{luggage}</strong>
+            </div>
+            {tripType === "return" && (
+              <div>
+                <small>Return Date</small>
+                <strong>{returnDate}</strong>
+              </div>
+            )}
           </div>
 
-          {/* PRICE */}
           <div className="quote-price">
-            <span>
-              Estimated Transfer Fare
-            </span>
-
-            <strong>
-              {new Intl.NumberFormat("en-IE", {
-                style: "currency",
-                currency: quote.currency,
-              }).format(
-                Number(quote.totalAmount)
-              )}
-            </strong>
+            <span>Transfer Fare</span>
+            <strong>{displayFare ?? "Contact us for fare"}</strong>
           </div>
 
-          {/* QUOTE EXPIRATION */}
-          <p className="quote-note">
-            Quote valid until{" "}
-            {new Date(
-              quote.expiresAt
-            ).toLocaleTimeString("en-GB", {
-              timeZone: "Europe/Paris",
-              hour: "2-digit",
-              minute: "2-digit",
-              timeZoneName: "short",
-            })}
-          </p>
-
-          {/* PRICING NOTICE */}
           <p className="quote-note">
             {tripType === "return"
-              ? "This quotation covers your outbound journey only."
-              : "Price calculated using your selected service and route."}
-            {" "}
-            Vehicle capacity and luggage
-            requirements must still be confirmed.
+              ? "Return-trip pricing requires confirmation."
+              : "Fixed fares will be displayed after the official price list is configured."}
           </p>
 
-          {/* NEW CUSTOMER BOOKING CHECKOUT */}
-          <BookingCheckout
-            key={quote.quoteId}
-            quote={quote}
-            passengerCount={Number(passengers)}
-            luggageCount={Number(luggage)}
-            tripType={tripType}
-          />
+          <p className="quote-note">
+            Online reservation and payment are not enabled
+            in this demonstration.
+          </p>
         </div>
       )}
     </div>
