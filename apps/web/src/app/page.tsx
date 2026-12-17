@@ -91,7 +91,7 @@ export default function Home() {
           </p>
 
           <a href="#booking" className="primary-button">
-            Book Your Transfer &rarr;
+            Book Your Transfer
           </a>
         </div>
       </section>
