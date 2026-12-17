@@ -611,27 +611,6 @@ export default function BookingForm() {
             </label>
           </div>
 
-          <p
-            className={
-              validPassengerCount
-                ? "passenger-total"
-                : "passenger-total passenger-total-error"
-            }
-            aria-live="polite"
-          >
-            Total Passengers: {totalPassengers} / 24
-          </p>
-
-          {!validPassengerCount && (
-            <p
-              className="passenger-total-error"
-              role="alert"
-            >
-              A maximum of 24 passengers can be
-              selected per booking.
-            </p>
-          )}
-
           {/* FREE BABY/BOOSTER SEAT MESSAGE */}
           {infants > 0 && (
             <p
