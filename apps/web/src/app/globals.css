@@ -1018,3 +1018,239 @@ footer p {
     padding: 25px 6%;
   }
 }
+
+
+/* ===========================================
+   VSTRANSFER - PREMIUM WHY CHOOSE US SECTION
+=========================================== */
+
+.why-section {
+  background: #f8f6f1;
+  padding: 95px 5%;
+  position: relative;
+  overflow: hidden;
+}
+
+.why-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.why-section .why-heading {
+  text-align: center;
+  margin: 0 auto 48px;
+  max-width: 760px;
+}
+
+.why-section .why-heading .eyebrow {
+  color: #a48650;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+}
+
+.why-section .why-heading h2 {
+  color: #17263c;
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.2;
+  margin: 14px 0 18px;
+}
+
+.why-section .why-heading > p:not(.eyebrow) {
+  color: #657084;
+  font-size: 15px;
+  line-height: 1.8;
+  max-width: 650px;
+  margin: 0 auto;
+}
+
+.why-heading-line {
+  width: 65px;
+  height: 3px;
+  background: #c5a46b;
+  border-radius: 10px;
+  margin: 25px auto 0;
+}
+
+/* FOUR FEATURE CARDS */
+
+.why-section .features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  max-width: 1280px;
+  margin: 0 auto;
+  align-items: stretch;
+}
+
+.why-section .features-grid .why-feature-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 275px;
+  padding: 30px 25px 35px;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #eae5da;
+  border-radius: 17px;
+  box-shadow: 0 8px 28px rgba(20, 35, 55, 0.045);
+  overflow: hidden;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.why-section .features-grid .why-feature-card:hover {
+  transform: translateY(-7px);
+  border-color: #d4b783;
+  box-shadow: 0 20px 45px rgba(20, 35, 55, 0.11);
+}
+
+.why-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.why-icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  color: #a48650;
+  background: #f8f0e2;
+  border: 1px solid #f0e1c8;
+  border-radius: 15px;
+}
+
+.why-card-number {
+  color: #d9cbb6;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.why-section .features-grid .why-feature-card h3 {
+  color: #17263c;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 700;
+  margin: 0 0 13px;
+}
+
+.why-section .features-grid .why-feature-card p {
+  color: #657084;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+  flex: 1;
+}
+
+.why-card-decoration {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 4px;
+  background: #c5a46b;
+  transition: width 0.3s ease;
+}
+
+.why-feature-card:hover .why-card-decoration {
+  width: 100%;
+}
+
+/* BOTTOM CALL TO ACTION */
+
+.why-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 45px;
+  text-align: center;
+}
+
+.why-bottom p {
+  margin: 0;
+  color: #657084;
+  font-size: 15px;
+}
+
+.why-book-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 14px 24px;
+  border-radius: 7px;
+  background: #17263c;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease;
+}
+
+.why-book-button:hover {
+  background: #a48650;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1100px) {
+  .why-section .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .why-section {
+    padding: 65px 5%;
+  }
+
+  .why-section .why-heading {
+    margin-bottom: 32px;
+  }
+
+  .why-section .features-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .why-section .features-grid .why-feature-card {
+    min-height: auto;
+    padding: 25px;
+  }
+
+  .why-bottom {
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 35px;
+  }
+
+  .why-book-button {
+    width: 100%;
+    max-width: 340px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .why-feature-card,
+  .why-card-decoration,
+  .why-book-button {
+    transition: none;
+  }
+}

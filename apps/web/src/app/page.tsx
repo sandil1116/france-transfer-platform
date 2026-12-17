@@ -207,35 +207,176 @@ export default function Home() {
         </div>
       </section>
 
-      {/* WHY CHOOSE US */}
-      <section className="why-section" id="why-us">
-        <div className="section-heading">
-          <p className="eyebrow">
-            TRAVEL WITH CONFIDENCE
-          </p>
-          <h2>Why Choose Us?</h2>
+      
+{/* WHY CHOOSE US - PREMIUM DESIGN */}
+<section className="why-section" id="why-us">
+  <div className="why-container">
+    <div className="section-heading why-heading">
+      <p className="eyebrow">TRAVEL WITH CONFIDENCE</p>
+
+      <h2>Why Choose VsTransfer?</h2>
+
+      <p>
+        Your journey deserves more than just transportation.
+        Discover a comfortable and convenient way to travel
+        around Paris and its surrounding destinations.
+      </p>
+
+      <div className="why-heading-line" />
+    </div>
+
+    <div className="features-grid">
+
+      {/* CARD 1 */}
+      <article className="why-feature-card">
+        <div className="why-card-top">
+          <div className="why-icon-box">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <span className="why-card-number">01</span>
         </div>
 
-        <div className="features-grid">
-          <div>
-            <h3>Professional Service</h3>
-            <p>Travel with confidence and comfort.</p>
-          </div>
+        <h3>Professional Service</h3>
+        <p>
+          Enjoy a comfortable journey with professional
+          drivers and a service focused on your travel needs.
+        </p>
 
-          <div>
-            <h3>Private Transfers</h3>
-            <p>Enjoy your journey without shared rides.</p>
-          </div>
+        <div className="why-card-decoration" />
+      </article>
 
-          <div>
-            <h3>Easy Enquiries</h3>
-            <p>
-              Explore transfer fares and contact us
-              with your journey requirements.
-            </p>
+      {/* CARD 2 */}
+      <article className="why-feature-card">
+        <div className="why-card-top">
+          <div className="why-icon-box">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 17h14l1-6-2-5H6l-2 5 1 6z" />
+              <path d="M5 11h14" />
+              <circle cx="7.5" cy="14" r="1" />
+              <circle cx="16.5" cy="14" r="1" />
+              <path d="M5 17v2M19 17v2" />
+            </svg>
           </div>
+          <span className="why-card-number">02</span>
         </div>
-      </section>
+
+        <h3>Comfortable Private Transfers</h3>
+        <p>
+          Travel privately with your family, friends
+          or group, without sharing your journey
+          with other passengers.
+        </p>
+
+        <div className="why-card-decoration" />
+      </article>
+
+      {/* CARD 3 */}
+      <article className="why-feature-card">
+        <div className="why-card-top">
+          <div className="why-icon-box">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 12V5a2 2 0 0 0-2-2h-7L3 11l9 9 8-8z" />
+              <circle cx="16" cy="8" r="1" />
+              <path d="M8 13h5" />
+            </svg>
+          </div>
+          <span className="why-card-number">03</span>
+        </div>
+
+        <h3>Clear Transfer Fares</h3>
+        <p>
+          Check your transfer fare based on your
+          selected route, passenger count and
+          journey type before making an enquiry.
+        </p>
+
+        <div className="why-card-decoration" />
+      </article>
+
+      {/* CARD 4 */}
+      <article className="why-feature-card">
+        <div className="why-card-top">
+          <div className="why-icon-box">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 10h.01M15 10h.01" />
+              <path d="M8.5 14a4 4 0 0 0 7 0" />
+              <path d="M12 3c-1 2-2 2-2 4" />
+            </svg>
+          </div>
+          <span className="why-card-number">04</span>
+        </div>
+
+        <h3>Free Baby &amp; Booster Seats</h3>
+        <p>
+          Travelling with little ones?
+          Baby and booster seats are provided
+          free of charge for your journey.
+        </p>
+
+        <div className="why-card-decoration" />
+      </article>
+    </div>
+
+    <div className="why-bottom">
+      <p>
+        Discover your next private transfer with VsTransfer.
+      </p>
+
+      <a href="#booking" className="why-book-button">
+        Explore Transfer Prices
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+  </div>
+</section>
 
       {/* CONTACT US */}
       <section
