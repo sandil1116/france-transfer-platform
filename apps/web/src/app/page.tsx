@@ -117,7 +117,7 @@ export default function Home() {
           </p>
 
           <a href="#booking" className="primary-button">
-            Book Your Transfer &rarr;
+            Book Your Transfer
           </a>
         </div>
       </section>
@@ -166,7 +166,7 @@ export default function Home() {
               </p>
 
               <a href="#booking" className="service-link">
-                Book this service &rarr;
+                Book this service
               </a>
             </div>
           </article>
@@ -190,7 +190,7 @@ export default function Home() {
               </p>
 
               <a href="#booking" className="service-link">
-                Book this service &rarr;
+                Book this service
               </a>
             </div>
           </article>
@@ -214,7 +214,7 @@ export default function Home() {
               </p>
 
               <a href="#booking" className="service-link">
-                Book this service &rarr;
+                Book this service
               </a>
             </div>
           </article>
@@ -280,7 +280,7 @@ export default function Home() {
                   href="#booking"
                   className="route-link"
                 >
-                  Plan Your Transfer &rarr;
+                  Plan Your Transfer
                 </a>
               </div>
             </article>
