@@ -18,16 +18,18 @@ type RatePair = {
   bothWays?: number[];
 };
 
-// Each array contains prices for:
-// Index 0 = 1–3 passengers
-// Index 1 = 4 passengers
-// Index 2 = 5 passengers
-// ...
-// Index 21 = 24 passengers
+// Official VsTransfer fare table.
 //
-// All amounts are EUR.
-// These are the company's supplied rates.
-// Do not automatically increase, decrease or double prices.
+// Array positions:
+// 0 = 1–3 passengers
+// 1 = 4 passengers
+// 2 = 5 passengers
+// ...
+// 21 = 24 passengers
+//
+// All prices are in EUR.
+// Exact company rates are preserved, including cases
+// where a larger group has a lower price.
 
 const rates: Record<string, RatePair> = {
   "CDG|PARIS": {
@@ -251,8 +253,9 @@ const rates: Record<string, RatePair> = {
     ],
   },
 
-  // Additional rate from your company sheet.
-  // Train stations are not a separate dropdown option yet.
+  // Special company rate, kept for future use.
+  // The requested six-location dropdown does not
+  // expose Paris Train Stations separately.
   "PARIS|TRAIN_STATIONS": {
     oneWay: [
       55, 55, 60, 60, 75, 75, 110, 120, 120, 120,
@@ -263,30 +266,15 @@ const rates: Record<string, RatePair> = {
 };
 
 const locations: { id: LocationId; label: string }[] = [
-  {
-    id: "CDG",
-    label: "Charles de Gaulle Airport (CDG)",
-  },
-  {
-    id: "ORLY",
-    label: "Orly Airport",
-  },
-  {
-    id: "BEAUVAIS",
-    label: "Beauvais Airport",
-  },
-  {
-    id: "DISNEY",
-    label: "Disneyland Paris",
-  },
+  { id: "CDG", label: "Charles de Gaulle Airport (CDG)" },
+  { id: "ORLY", label: "Orly Airport" },
+  { id: "BEAUVAIS", label: "Beauvais Airport" },
+  { id: "DISNEY", label: "Disneyland Paris" },
   {
     id: "PARIS",
     label: "Paris City (Hotels & Railway Stations)",
   },
-  {
-    id: "LA_DEFENSE",
-    label: "La Défense",
-  },
+  { id: "LA_DEFENSE", label: "La Défense" },
 ];
 
 const pickupOrder: LocationId[] = [
@@ -308,21 +296,19 @@ const dropoffOrder: LocationId[] = [
 ];
 
 function getLocationLabel(id: LocationId): string {
-  return (
-    locations.find((location) => location.id === id)?.label ?? id
-  );
+  return locations.find((loc) => loc.id === id)?.label ?? id;
 }
 
 function getRate(
   pickup: LocationId,
   dropoff: LocationId,
-  passengers: number,
+  passengerCount: number,
   tripType: TripType
 ): number | null {
   if (
-    !Number.isInteger(passengers) ||
-    passengers < 1 ||
-    passengers > 24
+    !Number.isInteger(passengerCount) ||
+    passengerCount < 1 ||
+    passengerCount > 24
   ) {
     return null;
   }
@@ -333,16 +319,16 @@ function getRate(
     return null;
   }
 
-  // Passengers 1, 2 and 3 share the first price.
-  const index = passengers <= 3 ? 0 : passengers - 3;
+  // 1, 2 and 3 passengers share the same rate.
+  // Every person counts, regardless of age.
+  const index =
+    passengerCount <= 3 ? 0 : passengerCount - 3;
 
   const fare = route[tripType]?.[index];
 
-  if (typeof fare !== "number" || !Number.isFinite(fare)) {
-    return null;
-  }
-
-  return fare;
+  return typeof fare === "number" && Number.isFinite(fare)
+    ? fare
+    : null;
 }
 
 function formatPrice(amount: number | null): string {
@@ -383,18 +369,34 @@ export default function BookingForm() {
   const [dropoff, setDropoff] =
     useState<LocationId>("DISNEY");
 
-  // Journey details
+  // Journey date
   const [pickupDate, setPickupDate] = useState("");
-  const [passengers, setPassengers] = useState("2");
-
-  // UI state
   const [todayParis, setTodayParis] = useState("");
+
+  // Passenger categories
+  const [adults, setAdults] = useState(1);
+  const [children, setChildren] = useState(0);
+  const [infants, setInfants] = useState(0);
+
+  // Quote display
   const [showFare, setShowFare] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setTodayParis(getTodayInParis());
   }, []);
+
+  const totalPassengers = adults + children + infants;
+
+  const validPassengerCount =
+    totalPassengers >= 1 && totalPassengers <= 24;
+
+  const selectedFare = getRate(
+    pickup,
+    dropoff,
+    totalPassengers,
+    tripType
+  );
 
   function resetFare() {
     setShowFare(false);
@@ -404,8 +406,8 @@ export default function BookingForm() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setError("");
     setShowFare(false);
+    setError("");
 
     if (pickup === dropoff) {
       setError(
@@ -414,14 +416,14 @@ export default function BookingForm() {
       return;
     }
 
-    if (!pickupDate) {
-      setError("Please select your pickup date.");
+    if (!pickupDate || pickupDate < getTodayInParis()) {
+      setError("Please select a valid pickup date.");
       return;
     }
 
-    if (pickupDate < getTodayInParis()) {
+    if (!validPassengerCount) {
       setError(
-        "Please select a valid future pickup date."
+        "Please select a maximum of 24 passengers in total."
       );
       return;
     }
@@ -429,18 +431,18 @@ export default function BookingForm() {
     setShowFare(true);
   }
 
-  const passengerCount = Number(passengers);
+  const adultOptions = Array.from(
+    { length: 24 },
+    (_, index) => index + 1
+  );
 
-  const selectedFare = getRate(
-    pickup,
-    dropoff,
-    passengerCount,
-    tripType
+  const childAndInfantOptions = Array.from(
+    { length: 25 },
+    (_, index) => index
   );
 
   return (
     <div className="booking-card">
-      {/* HEADING */}
       <div className="section-heading">
         <p className="eyebrow">
           PLAN YOUR JOURNEY
@@ -458,7 +460,9 @@ export default function BookingForm() {
       <div className="trip-tabs">
         <button
           type="button"
-          className={tripType === "oneWay" ? "active" : ""}
+          className={
+            tripType === "oneWay" ? "active" : ""
+          }
           aria-pressed={tripType === "oneWay"}
           onClick={() => {
             setTripType("oneWay");
@@ -470,7 +474,9 @@ export default function BookingForm() {
 
         <button
           type="button"
-          className={tripType === "bothWays" ? "active" : ""}
+          className={
+            tripType === "bothWays" ? "active" : ""
+          }
           aria-pressed={tripType === "bothWays"}
           onClick={() => {
             setTripType("bothWays");
@@ -481,12 +487,11 @@ export default function BookingForm() {
         </button>
       </div>
 
-      {/* BOOKING FORM */}
       <form
         className="booking-form"
         onSubmit={handleSubmit}
       >
-        {/* PICKUP LOCATION */}
+        {/* PICKUP */}
         <label>
           Pick-up From
 
@@ -528,7 +533,7 @@ export default function BookingForm() {
           </select>
         </label>
 
-        {/* PICKUP DATE */}
+        {/* DATE */}
         <label>
           Pick-up Date
 
@@ -544,29 +549,100 @@ export default function BookingForm() {
           />
         </label>
 
-        {/* PASSENGER COUNT */}
-        <label>
-          Number of Passengers
+        {/* PASSENGER DETAILS */}
+        <div className="passenger-section">
+          <p className="passenger-section-title">
+            Passengers
+          </p>
 
-          <select
-            value={passengers}
-            onChange={(event) => {
-              setPassengers(event.target.value);
-              resetFare();
-            }}
+          <div className="passenger-selectors">
+            <label className="passenger-field">
+              Adult(s)
+
+              <select
+                value={adults}
+                onChange={(event) => {
+                  setAdults(Number(event.target.value));
+                  resetFare();
+                }}
+              >
+                {adultOptions.map((count) => (
+                  <option key={count} value={count}>
+                    {String(count).padStart(2, "0")}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="passenger-field">
+              Children
+
+              <select
+                value={children}
+                onChange={(event) => {
+                  setChildren(Number(event.target.value));
+                  resetFare();
+                }}
+              >
+                {childAndInfantOptions.map((count) => (
+                  <option key={count} value={count}>
+                    {String(count).padStart(2, "0")}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="passenger-field">
+              Infant(s)
+
+              <select
+                value={infants}
+                onChange={(event) => {
+                  setInfants(Number(event.target.value));
+                  resetFare();
+                }}
+              >
+                {childAndInfantOptions.map((count) => (
+                  <option key={count} value={count}>
+                    {String(count).padStart(2, "0")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <p
+            className={
+              validPassengerCount
+                ? "passenger-total"
+                : "passenger-total passenger-total-error"
+            }
+            aria-live="polite"
           >
-            {Array.from(
-              { length: 24 },
-              (_, index) => index + 1
-            ).map((count) => (
-              <option key={count} value={count}>
-                {count} Passenger{count > 1 ? "s" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+            Total Passengers: {totalPassengers} / 24
+          </p>
 
-        {/* SUBMIT */}
+          {!validPassengerCount && (
+            <p
+              className="passenger-total-error"
+              role="alert"
+            >
+              A maximum of 24 passengers can be
+              selected per booking.
+            </p>
+          )}
+
+          {/* FREE BABY/BOOSTER SEAT MESSAGE */}
+          {infants > 0 && (
+            <p
+              className="passenger-seat-message"
+              role="status"
+            >
+              Baby/booster seats are provided for free.
+            </p>
+          )}
+        </div>
+
         <button
           type="submit"
           className="search-button"
@@ -575,14 +651,16 @@ export default function BookingForm() {
         </button>
       </form>
 
-      {/* ERRORS */}
       {error && (
-        <div className="quote-error" role="alert">
+        <div
+          className="quote-error"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
-      {/* SELECTED FARE */}
+      {/* FARE RESULT */}
       {showFare && (
         <div className="live-quote" role="status">
           <p className="eyebrow">
@@ -618,22 +696,23 @@ export default function BookingForm() {
 
             <div>
               <small>Pick-up Date</small>
-
-              <strong>
-                {pickupDate}
-              </strong>
+              <strong>{pickupDate}</strong>
             </div>
 
             <div>
-              <small>Passengers</small>
-
-              <strong>
-                {passengerCount}
-              </strong>
+              <small>Total Passengers</small>
+              <strong>{totalPassengers}</strong>
             </div>
           </div>
 
-          {/* PRICE */}
+          <p className="quote-note">
+            {adults} Adult{adults !== 1 ? "s" : ""},
+            {" "}
+            {children} Child{children !== 1 ? "ren" : ""},
+            {" "}
+            {infants} Infant{infants !== 1 ? "s" : ""}
+          </p>
+
           <div className="quote-price">
             <span>
               {tripType === "oneWay"
@@ -646,10 +725,16 @@ export default function BookingForm() {
             </strong>
           </div>
 
+          {infants > 0 && (
+            <p className="passenger-seat-message">
+              Baby/booster seats are provided for free.
+            </p>
+          )}
+
           <p className="quote-note">
             {tripType === "oneWay"
               ? "This fare covers one transfer journey."
-              : "This is the total fare for both outbound and return journeys."}
+              : "This fare covers both outbound and return journeys."}
           </p>
 
           {selectedFare === null && (
