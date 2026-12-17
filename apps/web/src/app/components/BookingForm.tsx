@@ -205,47 +205,45 @@ export default function BookingForm() {
           </select>
         </label>
 
-        <div className="transfer-location-grid">
-          <fieldset className="transfer-location-panel">
-            <legend>1. Pick-up From</legend>
+        
+{/* PICKUP LOCATION DROPDOWN */}
+<label>
+  Pick-up From
 
-            {pickupOrder.map((id) => (
-              <label className="transfer-radio" key={id}>
-                <input
-                  type="radio"
-                  name="pickup-location"
-                  value={id}
-                  checked={pickup === id}
-                  onChange={() => {
-                    setPickup(id);
-                    resetSummary();
-                  }}
-                />
-                <span>{getLocationLabel(id)}</span>
-              </label>
-            ))}
-          </fieldset>
+  <select
+    value={pickup}
+    onChange={(event) => {
+      setPickup(event.target.value as LocationId);
+      resetSummary();
+    }}
+  >
+    {pickupOrder.map((id) => (
+      <option key={id} value={id}>
+        {getLocationLabel(id)}
+      </option>
+    ))}
+  </select>
+</label>
 
-          <fieldset className="transfer-location-panel">
-            <legend>2. Drop To</legend>
+{/* DROP-OFF LOCATION DROPDOWN */}
+<label>
+  Drop To
 
-            {dropoffOrder.map((id) => (
-              <label className="transfer-radio" key={id}>
-                <input
-                  type="radio"
-                  name="dropoff-location"
-                  value={id}
-                  checked={dropoff === id}
-                  onChange={() => {
-                    setDropoff(id);
-                    resetSummary();
-                  }}
-                />
-                <span>{getLocationLabel(id)}</span>
-              </label>
-            ))}
-          </fieldset>
-        </div>
+  <select
+    value={dropoff}
+    onChange={(event) => {
+      setDropoff(event.target.value as LocationId);
+      resetSummary();
+    }}
+  >
+    {dropoffOrder.map((id) => (
+      <option key={id} value={id}>
+        {getLocationLabel(id)}
+      </option>
+    ))}
+  </select>
+</label>
+
 
         <label>
           Pick-up Date
