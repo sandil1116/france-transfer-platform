@@ -2047,3 +2047,101 @@ select:focus-visible {
     scroll-behavior: auto;
   }
 }
+
+/* =====================================
+   VSTRANSFER - COMPACT PRICE RESULT
+===================================== */
+
+.live-quote.compact-fare {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid #e7e9ed;
+  border-radius: 12px;
+  background: #f8f9fb;
+  box-shadow: none;
+}
+
+.compact-fare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.compact-fare-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.compact-fare-label {
+  margin: 0 0 7px;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  font-weight: 800;
+  color: #8b6914;
+}
+
+.compact-fare-route {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #17263c;
+  line-height: 1.5;
+}
+
+.compact-fare-route span {
+  color: #b08a4b;
+}
+
+.compact-fare-amount {
+  color: #a48650;
+  font-family: Georgia, serif;
+  font-size: 30px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.compact-fare-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid #e7e9ed;
+  color: #657084;
+  font-size: 12px;
+}
+
+.compact-fare-baby {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  background: #e7f4eb;
+  border-radius: 6px;
+  color: #238653;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.compact-fare-notice {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #775b2e;
+}
+
+@media (max-width: 650px) {
+  .live-quote.compact-fare {
+    padding: 15px;
+  }
+
+  .compact-fare-amount {
+    font-size: 27px;
+  }
+
+  .compact-fare-route {
+    font-size: 13px;
+  }
+}

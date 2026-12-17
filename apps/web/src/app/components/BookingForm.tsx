@@ -639,97 +639,68 @@ export default function BookingForm() {
         </div>
       )}
 
-      {/* FARE RESULT */}
-      {showFare && (
-        <div className="live-quote" role="status">
-          <p className="eyebrow">
-            VSTRANSFER PRIVATE TRANSPORT
-          </p>
+      
+{/* COMPACT TRANSFER PRICE RESULT */}
+{showFare && (
+  <div
+    className="live-quote compact-fare"
+    role="status"
+    aria-live="polite"
+  >
+    <div className="compact-fare-header">
+      <div className="compact-fare-info">
+        <p className="compact-fare-label">
+          YOUR TRANSFER PRICE
+        </p>
 
-          <h3>Your Transfer Estimate</h3>
+        <p className="compact-fare-route">
+          {getLocationLabel(pickup)}
+          <span aria-hidden="true"> → </span>
+          {getLocationLabel(dropoff)}
+        </p>
+      </div>
 
-          <div className="quote-route">
-            <strong>
-              {getLocationLabel(pickup)}
-            </strong>
+      <strong className="compact-fare-amount">
+        {formatPrice(selectedFare)}
+      </strong>
+    </div>
 
-            <span aria-hidden="true">
-              &darr;
-            </span>
+    <div className="compact-fare-meta">
+      <span>
+        {tripType === "oneWay"
+          ? "One Way"
+          : "Both Ways"}
+      </span>
 
-            <strong>
-              {getLocationLabel(dropoff)}
-            </strong>
-          </div>
+      <span aria-hidden="true">·</span>
 
-          <div className="quote-stats">
-            <div>
-              <small>Journey Type</small>
+      <span>
+        {totalPassengers}{" "}
+        {totalPassengers === 1
+          ? "Passenger"
+          : "Passengers"}
+      </span>
 
-              <strong>
-                {tripType === "oneWay"
-                  ? "One Way"
-                  : "Both Ways"}
-              </strong>
-            </div>
+      <span aria-hidden="true">·</span>
 
-            <div>
-              <small>Pick-up Date</small>
-              <strong>{pickupDate}</strong>
-            </div>
+      <span>{pickupDate}</span>
+    </div>
 
-            <div>
-              <small>Total Passengers</small>
-              <strong>{totalPassengers}</strong>
-            </div>
-          </div>
+    {infants > 0 && (
+      <p className="compact-fare-baby">
+        ✓ Baby/booster seats are provided for free.
+      </p>
+    )}
 
-          <p className="quote-note">
-            {adults} Adult{adults !== 1 ? "s" : ""},
-            {" "}
-            {children} Child{children !== 1 ? "ren" : ""},
-            {" "}
-            {infants} Infant{infants !== 1 ? "s" : ""}
-          </p>
+    {selectedFare === null && (
+      <p className="compact-fare-notice">
+        No published fixed fare for this route.
+        Please contact us for a quotation.
+      </p>
+    )}
+  </div>
+)}
 
-          <div className="quote-price">
-            <span>
-              {tripType === "oneWay"
-                ? "One-Way Transfer Fare"
-                : "Both-Ways Total Fare"}
-            </span>
-
-            <strong>
-              {formatPrice(selectedFare)}
-            </strong>
-          </div>
-
-          {infants > 0 && (
-            <p className="passenger-seat-message">
-              Baby/booster seats are provided for free.
-            </p>
-          )}
-
-          <p className="quote-note">
-            {tripType === "oneWay"
-              ? "This fare covers one transfer journey."
-              : "This fare covers both outbound and return journeys."}
-          </p>
-
-          {selectedFare === null && (
-            <p className="quote-note">
-              This route does not currently have a
-              published fixed fare. Please contact
-              VsTransfer for pricing.
-            </p>
-          )}
-
-          <p className="quote-note">
-            Online reservations and payments are
-            currently unavailable in this demonstration.
-          </p>
-        </div>
-      )}
     </div>
   );
 }
