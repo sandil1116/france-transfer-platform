@@ -200,7 +200,7 @@ export default function Home() {
       {/* FOOTER */}
       <footer>
         <a className="brand" href="/">
-          FRANCE<span>TRANSFER</span>
+          VSTRANSFER
         </a>
 
         <p>
@@ -208,7 +208,7 @@ export default function Home() {
         </p>
 
         <p>
-          &copy; {new Date().getFullYear()} France Transfer.
+          &copy; {new Date().getFullYear()} Vstransfer.
           All rights reserved.
         </p>
       </footer>
