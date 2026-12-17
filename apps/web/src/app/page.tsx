@@ -1,9 +1,10 @@
 
 import Image from "next/image";
 import BookingForm from "./components/BookingForm";
+import Navbar from "./components/Navbar";
 
 // ============================================
-// VSTRANSFER - POPULAR DESTINATIONS
+// POPULAR DESTINATIONS
 // ============================================
 
 const popularDestinations = [
@@ -37,7 +38,7 @@ const popularDestinations = [
     name: "Disneyland Paris",
     description:
       "Enjoy a comfortable private journey to the magical world of Disneyland Paris.",
-    image: "/destinations/disneyland.jpg",
+    image: "/destinations/disneyland2.jpg",
   },
   {
     number: "05",
@@ -45,7 +46,7 @@ const popularDestinations = [
     name: "Paris City",
     description:
       "Explore convenient transfers serving Paris hotels, railway stations and the city.",
-    image: "/destinations/paris.jpg",
+    image: "/destinations/paris2.jpg",
   },
   {
     number: "06",
@@ -58,7 +59,7 @@ const popularDestinations = [
 ];
 
 // ============================================
-// COMPANY CONTACT INFORMATION
+// COMPANY INFORMATION
 // ============================================
 
 const companyEmail = "vstransferparis@gmail.com";
@@ -67,33 +68,17 @@ const companyAddress =
   "01 allée Charles IX, 94150 Rungis, France";
 
 // ============================================
-// HOMEPAGE
+// HOME PAGE
 // ============================================
 
 export default function Home() {
   return (
     <main>
       {/* =====================================
-          NAVIGATION
+          RESPONSIVE NAVIGATION
       ===================================== */}
 
-      <header className="navbar">
-        <a className="brand" href="#home">
-          Vs<span>transfer</span>
-        </a>
-
-        <nav aria-label="Main navigation">
-          <a href="#home">Home</a>
-          <a href="#services">Services</a>
-          <a href="#destinations">Destinations</a>
-          <a href="#why-us">Why Us</a>
-          <a href="#contact">Contact Us</a>
-        </nav>
-
-        <a className="nav-button" href="#booking">
-          Book Your Ride
-        </a>
-      </header>
+      <Navbar />
 
       {/* =====================================
           HERO SECTION
@@ -116,9 +101,22 @@ export default function Home() {
             and unforgettable journeys across France.
           </p>
 
-          <a href="#booking" className="primary-button">
-            Book Your Transfer
+          <a
+            href="#booking"
+            className="primary-button"
+          >
+            Check Transfer Prices
           </a>
+
+          {/* HERO DESTINATION HIGHLIGHTS */}
+          <div
+            className="hero-highlights"
+            aria-label="Our transfer destinations"
+          >
+            <span>Paris Airports</span>
+            <span>Disneyland Paris</span>
+            <span>Private Transfers</span>
+          </div>
         </div>
       </section>
 
@@ -126,7 +124,10 @@ export default function Home() {
           BOOKING FORM
       ===================================== */}
 
-      <section className="booking-section" id="booking">
+      <section
+        className="booking-section"
+        id="booking"
+      >
         <BookingForm />
       </section>
 
@@ -134,21 +135,25 @@ export default function Home() {
           PREMIUM SERVICES
       ===================================== */}
 
-      <section className="services-section" id="services">
+      <section
+        className="services-section"
+        id="services"
+      >
         <div className="section-heading">
-          <p className="eyebrow">WHAT WE OFFER</p>
+          <p className="eyebrow">
+            WHAT WE OFFER
+          </p>
 
           <h2>Our Premium Services</h2>
 
           <p>
-            Reliable, comfortable and personalised transportation
-            across France.
+            Reliable, comfortable and personalised
+            transportation across France.
           </p>
         </div>
 
         <div className="services-grid">
           {/* AIRPORT TRANSFERS */}
-
           <article className="service-card luxury-card">
             <div className="service-card-image service-airport">
               <span className="service-badge">
@@ -165,14 +170,16 @@ export default function Home() {
                 with comfort and reliability.
               </p>
 
-              <a href="#booking" className="service-link">
+              <a
+                href="#booking"
+                className="service-link"
+              >
                 Book this service
               </a>
             </div>
           </article>
 
           {/* PRIVATE CHAUFFEUR */}
-
           <article className="service-card luxury-card">
             <div className="service-card-image service-chauffeur">
               <span className="service-badge">
@@ -189,14 +196,16 @@ export default function Home() {
                 personalised transportation.
               </p>
 
-              <a href="#booking" className="service-link">
+              <a
+                href="#booking"
+                className="service-link"
+              >
                 Book this service
               </a>
             </div>
           </article>
 
           {/* PRIVATE TOURS */}
-
           <article className="service-card luxury-card">
             <div className="service-card-image service-tour">
               <span className="service-badge">
@@ -213,7 +222,10 @@ export default function Home() {
                 sightseeing experiences.
               </p>
 
-              <a href="#booking" className="service-link">
+              <a
+                href="#booking"
+                className="service-link"
+              >
                 Book this service
               </a>
             </div>
@@ -234,11 +246,13 @@ export default function Home() {
             EXPLORE FRANCE WITH US
           </p>
 
-          <h2>Discover Our Popular Destinations</h2>
+          <h2>
+            Discover Our Popular Destinations
+          </h2>
 
           <p>
-            Explore convenient private transfers
-            to Paris airports, Disneyland and
+            Explore convenient private transfers to
+            Paris airports, Disneyland Paris and
             popular destinations around the city.
           </p>
         </div>
@@ -249,14 +263,13 @@ export default function Home() {
               className="route-card destination-photo-card"
               key={destination.number}
             >
-              {/* DESTINATION IMAGE */}
-
+              {/* PHOTO */}
               <div className="destination-photo">
                 <Image
                   src={destination.image}
                   alt={`View of ${destination.name}`}
                   fill
-                  sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                  sizes="(max-width: 650px) 100vw, (max-width: 1050px) 50vw, 33vw"
                   className="destination-image"
                 />
 
@@ -265,8 +278,7 @@ export default function Home() {
                 </span>
               </div>
 
-              {/* DESTINATION INFORMATION */}
-
+              {/* DESTINATION DETAILS */}
               <div className="route-details">
                 <span className="route-label">
                   {destination.category}
@@ -274,7 +286,9 @@ export default function Home() {
 
                 <h3>{destination.name}</h3>
 
-                <p>{destination.description}</p>
+                <p>
+                  {destination.description}
+                </p>
 
                 <a
                   href="#booking"
@@ -292,20 +306,25 @@ export default function Home() {
           WHY CHOOSE VSTRANSFER
       ===================================== */}
 
-      <section className="why-section" id="why-us">
+      <section
+        className="why-section"
+        id="why-us"
+      >
         <div className="why-container">
           <div className="section-heading why-heading">
             <p className="eyebrow">
               TRAVEL WITH CONFIDENCE
             </p>
 
-            <h2>Why Choose VsTransfer?</h2>
+            <h2>
+              Why Choose VsTransfer?
+            </h2>
 
             <p>
               Your journey deserves more than just
-              transportation. Discover a comfortable and
-              convenient way to travel around Paris and
-              its surrounding destinations.
+              transportation. Discover a comfortable
+              and convenient way to travel around Paris
+              and its surrounding destinations.
             </p>
 
             <div className="why-heading-line" />
@@ -313,7 +332,6 @@ export default function Home() {
 
           <div className="features-grid">
             {/* PROFESSIONAL SERVICE */}
-
             <article className="why-feature-card">
               <div className="why-card-top">
                 <div className="why-icon-box">
@@ -339,19 +357,20 @@ export default function Home() {
                 </span>
               </div>
 
-              <h3>Professional Service</h3>
+              <h3>
+                Professional Service
+              </h3>
 
               <p>
-                Enjoy a comfortable journey with professional
-                drivers and a service focused on your
-                travel needs.
+                Enjoy a comfortable journey with
+                professional drivers and a service
+                focused on your travel needs.
               </p>
 
               <div className="why-card-decoration" />
             </article>
 
             {/* PRIVATE TRANSFERS */}
-
             <article className="why-feature-card">
               <div className="why-card-top">
                 <div className="why-icon-box">
@@ -380,7 +399,9 @@ export default function Home() {
                 </span>
               </div>
 
-              <h3>Comfortable Private Transfers</h3>
+              <h3>
+                Comfortable Private Transfers
+              </h3>
 
               <p>
                 Travel privately with your family,
@@ -391,8 +412,7 @@ export default function Home() {
               <div className="why-card-decoration" />
             </article>
 
-            {/* CLEAR TRANSFER FARES */}
-
+            {/* CLEAR PRICING */}
             <article className="why-feature-card">
               <div className="why-card-top">
                 <div className="why-icon-box">
@@ -419,19 +439,20 @@ export default function Home() {
                 </span>
               </div>
 
-              <h3>Clear Transfer Fares</h3>
+              <h3>
+                Clear Transfer Fares
+              </h3>
 
               <p>
-                Check your transfer fare based on
-                your selected route, passenger count
-                and journey type before making an enquiry.
+                Check your transfer fare based on your
+                selected route, passenger count and
+                journey type before making an enquiry.
               </p>
 
               <div className="why-card-decoration" />
             </article>
 
-            {/* FREE BABY SEATS */}
-
+            {/* BABY AND BOOSTER SEATS */}
             <article className="why-feature-card">
               <div className="why-card-top">
                 <div className="why-icon-box">
@@ -459,7 +480,9 @@ export default function Home() {
                 </span>
               </div>
 
-              <h3>Free Baby &amp; Booster Seats</h3>
+              <h3>
+                Free Baby &amp; Booster Seats
+              </h3>
 
               <p>
                 Travelling with little ones?
@@ -471,6 +494,7 @@ export default function Home() {
             </article>
           </div>
 
+          {/* WHY US CTA */}
           <div className="why-bottom">
             <p>
               Discover your next private transfer
@@ -483,7 +507,6 @@ export default function Home() {
             >
               Explore Transfer Prices
               <span aria-hidden="true">
-                &rarr;
               </span>
             </a>
           </div>
@@ -499,12 +522,15 @@ export default function Home() {
         id="contact"
       >
         <div className="vs-contact-inner">
+          {/* LEFT: CONTACT INTRODUCTION */}
           <div className="vs-contact-intro">
             <p className="eyebrow">
               WE WOULD LOVE TO HEAR FROM YOU
             </p>
 
-            <h2>Get in Touch With VsTransfer</h2>
+            <h2>
+              Get in Touch With VsTransfer
+            </h2>
 
             <p>
               Have a question about airport transfers,
@@ -516,12 +542,15 @@ export default function Home() {
               className="primary-button"
               href={`mailto:${companyEmail}?subject=VsTransfer%20Enquiry`}
             >
-              Send Us an Email &rarr;
+              Send Us an Email
             </a>
           </div>
 
+          {/* RIGHT: CONTACT DETAILS */}
           <div className="vs-contact-card">
-            <h3>Contact Information</h3>
+            <h3>
+              Contact Information
+            </h3>
 
             <div className="vs-contact-item">
               <span className="vs-contact-item-label">
@@ -559,15 +588,17 @@ export default function Home() {
       </section>
 
       {/* =====================================
-          FOOTER
+          PROFESSIONAL FOOTER
       ===================================== */}
 
       <footer className="vs-footer">
         <div className="vs-footer-inner">
-          {/* COMPANY INFORMATION */}
-
+          {/* COMPANY */}
           <div className="vs-footer-column vs-footer-brand">
-            <a className="brand" href="#home">
+            <a
+              className="brand"
+              href="#home"
+            >
               Vs<span>transfer</span>
             </a>
 
@@ -581,19 +612,22 @@ export default function Home() {
               className="vs-footer-book"
               href="#booking"
             >
-              Plan Your Transfer &rarr;
+              Plan Your Transfer
             </a>
           </div>
 
           {/* QUICK LINKS */}
-
           <nav
             className="vs-footer-column"
             aria-label="Footer quick links"
           >
-            <h3>Quick Links</h3>
+            <h3>
+              Quick Links
+            </h3>
 
-            <a href="#home">Home</a>
+            <a href="#home">
+              Home
+            </a>
 
             <a href="#booking">
               Check Transfer Prices
@@ -616,13 +650,14 @@ export default function Home() {
             </a>
           </nav>
 
-          {/* OUR DESTINATIONS */}
-
+          {/* DESTINATIONS */}
           <nav
             className="vs-footer-column"
             aria-label="Footer destinations"
           >
-            <h3>Our Destinations</h3>
+            <h3>
+              Our Destinations
+            </h3>
 
             {popularDestinations.map((destination) => (
               <a
@@ -635,9 +670,10 @@ export default function Home() {
           </nav>
 
           {/* CONTACT INFORMATION */}
-
           <div className="vs-footer-column">
-            <h3>Contact Us</h3>
+            <h3>
+              Contact Us
+            </h3>
 
             <span className="vs-footer-label">
               Email
@@ -663,13 +699,12 @@ export default function Home() {
               className="vs-footer-contact-link"
               href="#contact"
             >
-              Contact Information &rarr;
+              Contact Information
             </a>
           </div>
         </div>
 
         {/* FOOTER BOTTOM */}
-
         <div className="vs-footer-bottom">
           <p>
             &copy; {new Date().getFullYear()} VsTransfer.
@@ -681,7 +716,7 @@ export default function Home() {
           </p>
 
           <a href="#home">
-            Back to Top &uarr;
+            Back to Top
           </a>
         </div>
       </footer>
