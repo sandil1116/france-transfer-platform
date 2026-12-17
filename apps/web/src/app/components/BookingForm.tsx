@@ -11,17 +11,23 @@ type LocationId =
   | "PARIS"
   | "LA_DEFENSE";
 
+type TripType = "oneWay" | "bothWays";
+
 type RatePair = {
   oneWay: number[];
-  returnTrip?: number[];
+  bothWays?: number[];
 };
 
-// All arrays correspond to:
-// 1-3, 4, 5, 6, 7, 8, 9, 10, ... 24 passengers.
+// Each array contains prices for:
+// Index 0 = 1–3 passengers
+// Index 1 = 4 passengers
+// Index 2 = 5 passengers
+// ...
+// Index 21 = 24 passengers
 //
-// Rates are taken from VsTransfer's supplied price sheet.
-// Lower rates for higher passenger counts are intentional
-// and must not be automatically adjusted.
+// All amounts are EUR.
+// These are the company's supplied rates.
+// Do not automatically increase, decrease or double prices.
 
 const rates: Record<string, RatePair> = {
   "CDG|PARIS": {
@@ -30,7 +36,7 @@ const rates: Record<string, RatePair> = {
       180, 200, 210, 220, 245, 255, 270, 280, 285, 300,
       315, 330,
     ],
-    returnTrip: [
+    bothWays: [
       150, 150, 164, 180, 200, 220, 310, 320, 330, 345,
       360, 400, 420, 435, 490, 510, 540, 560, 570, 600,
       630, 660,
@@ -43,7 +49,7 @@ const rates: Record<string, RatePair> = {
       280, 280, 280, 280, 390, 405, 410, 415, 420, 420,
       420, 420,
     ],
-    returnTrip: [
+    bothWays: [
       200, 200, 210, 230, 240, 255, 410, 425, 435, 460,
       475, 495, 505, 510, 690, 700, 705, 715, 720, 735,
       745, 750,
@@ -56,7 +62,7 @@ const rates: Record<string, RatePair> = {
       176, 180, 185, 190, 255, 258, 262, 267, 270, 275,
       280, 285,
     ],
-    returnTrip: [
+    bothWays: [
       140, 150, 164, 172, 180, 190, 310, 320, 330, 344,
       352, 360, 370, 380, 510, 516, 524, 534, 540, 550,
       560, 570,
@@ -69,7 +75,7 @@ const rates: Record<string, RatePair> = {
       160, 160, 180, 180, 225, 225, 240, 240, 240, 255,
       255, 255,
     ],
-    returnTrip: [
+    bothWays: [
       140, 140, 150, 150, 180, 180, 255, 270, 285, 285,
       300, 300, 315, 315, 450, 450, 465, 465, 480, 495,
       510, 510,
@@ -82,7 +88,7 @@ const rates: Record<string, RatePair> = {
       160, 160, 180, 200, 225, 225, 240, 240, 270, 270,
       290, 300,
     ],
-    returnTrip: [
+    bothWays: [
       140, 140, 150, 150, 180, 200, 280, 280, 300, 300,
       320, 320, 390, 400, 450, 450, 480, 480, 540, 540,
       580, 600,
@@ -95,7 +101,7 @@ const rates: Record<string, RatePair> = {
       180, 190, 195, 200, 250, 255, 265, 275, 285, 250,
       295, 300,
     ],
-    returnTrip: [
+    bothWays: [
       150, 158, 164, 180, 190, 200, 309, 320, 330, 338,
       360, 380, 390, 400, 500, 510, 529, 550, 570, 579,
       590, 600,
@@ -108,7 +114,7 @@ const rates: Record<string, RatePair> = {
       300, 300, 300, 300, 420, 420, 435, 435, 435, 450,
       450, 450,
     ],
-    returnTrip: [
+    bothWays: [
       280, 280, 280, 290, 300, 300, 560, 560, 560, 580,
       585, 600, 600, 600, 790, 810, 810, 830, 842, 860,
       875, 900,
@@ -121,7 +127,7 @@ const rates: Record<string, RatePair> = {
       340, 347, 360, 370, 465, 480, 491, 510, 527, 533,
       543, 555,
     ],
-    returnTrip: [
+    bothWays: [
       280, 300, 320, 330, 360, 370, 600, 632, 640, 650,
       680, 694, 720, 740, 930, 960, 982, 1020, 1054, 1066,
       1085, 1110,
@@ -134,7 +140,7 @@ const rates: Record<string, RatePair> = {
       176, 180, 185, 190, 255, 258, 262, 267, 270, 275,
       280, 285,
     ],
-    returnTrip: [
+    bothWays: [
       140, 150, 164, 172, 180, 190, 310, 320, 330, 344,
       352, 360, 370, 380, 510, 516, 524, 534, 540, 550,
       560, 570,
@@ -147,7 +153,7 @@ const rates: Record<string, RatePair> = {
       180, 190, 195, 200, 250, 255, 265, 275, 285, 290,
       295, 300,
     ],
-    returnTrip: [
+    bothWays: [
       150, 158, 162, 169, 190, 200, 309, 320, 330, 338,
       360, 380, 390, 400, 500, 510, 529, 550, 570, 579,
       590, 600,
@@ -160,7 +166,7 @@ const rates: Record<string, RatePair> = {
       195, 200, 205, 213, 281, 285, 290, 295, 300, 309,
       320, 330,
     ],
-    returnTrip: [
+    bothWays: [
       140, 140, 150, 160, 180, 180, 320, 340, 340, 340,
       360, 380, 380, 380, 510, 510, 530, 550, 570, 570,
       570, 570,
@@ -173,7 +179,7 @@ const rates: Record<string, RatePair> = {
       340, 347, 360, 370, 465, 480, 491, 510, 527, 533,
       543, 555,
     ],
-    returnTrip: [
+    bothWays: [
       280, 300, 320, 330, 360, 370, 600, 632, 640, 650,
       680, 694, 720, 740, 930, 960, 982, 1020, 1054, 1066,
       1085, 1110,
@@ -186,7 +192,7 @@ const rates: Record<string, RatePair> = {
       180, 200, 210, 220, 245, 255, 270, 280, 285, 300,
       315, 330,
     ],
-    returnTrip: [
+    bothWays: [
       150, 150, 164, 180, 200, 220, 310, 320, 330, 345,
       360, 400, 420, 435, 490, 510, 540, 560, 570, 600,
       630, 660,
@@ -199,7 +205,7 @@ const rates: Record<string, RatePair> = {
       160, 180, 180, 200, 225, 225, 240, 240, 270, 270,
       290, 300,
     ],
-    returnTrip: [
+    bothWays: [
       140, 140, 150, 150, 180, 200, 280, 280, 300, 300,
       320, 320, 390, 400, 450, 450, 480, 480, 540, 540,
       580, 600,
@@ -212,7 +218,7 @@ const rates: Record<string, RatePair> = {
       195, 200, 205, 213, 281, 285, 290, 295, 300, 309,
       320, 330,
     ],
-    returnTrip: [
+    bothWays: [
       140, 140, 150, 160, 180, 180, 320, 340, 340, 340,
       360, 360, 380, 380, 510, 510, 530, 550, 570, 570,
       570, 570,
@@ -225,22 +231,10 @@ const rates: Record<string, RatePair> = {
       300, 300, 300, 300, 420, 420, 435, 435, 435, 450,
       450, 450,
     ],
-    returnTrip: [
+    bothWays: [
       280, 280, 280, 290, 300, 300, 560, 560, 560, 585,
       580, 600, 600, 600, 790, 810, 810, 830, 842, 860,
       875, 900,
-    ],
-  },
-
-  // PARIS → Paris Train Stations is also listed in
-  // the company price sheet. It is not exposed yet
-  // because the requested dropdown has only six locations.
-
-  "PARIS|TRAIN_STATIONS": {
-    oneWay: [
-      55, 55, 60, 60, 75, 75, 110, 120, 120, 120,
-      130, 140, 150, 150, 180, 180, 195, 195, 210, 210,
-      225, 225,
     ],
   },
 
@@ -250,24 +244,49 @@ const rates: Record<string, RatePair> = {
       280, 280, 280, 280, 390, 405, 410, 415, 420, 420,
       420, 420,
     ],
-    returnTrip: [
+    bothWays: [
       200, 200, 210, 230, 240, 255, 410, 425, 435, 460,
       475, 495, 505, 510, 690, 700, 705, 715, 720, 735,
       745, 750,
     ],
   },
+
+  // Additional rate from your company sheet.
+  // Train stations are not a separate dropdown option yet.
+  "PARIS|TRAIN_STATIONS": {
+    oneWay: [
+      55, 55, 60, 60, 75, 75, 110, 120, 120, 120,
+      130, 140, 150, 150, 180, 180, 195, 195, 210, 210,
+      225, 225,
+    ],
+  },
 };
 
 const locations: { id: LocationId; label: string }[] = [
-  { id: "CDG", label: "Charles de Gaulle Airport (CDG)" },
-  { id: "ORLY", label: "Orly Airport" },
-  { id: "BEAUVAIS", label: "Beauvais Airport" },
-  { id: "DISNEY", label: "Disneyland Paris" },
+  {
+    id: "CDG",
+    label: "Charles de Gaulle Airport (CDG)",
+  },
+  {
+    id: "ORLY",
+    label: "Orly Airport",
+  },
+  {
+    id: "BEAUVAIS",
+    label: "Beauvais Airport",
+  },
+  {
+    id: "DISNEY",
+    label: "Disneyland Paris",
+  },
   {
     id: "PARIS",
-    label: "Paris City (hotels & railway stations)",
+    label: "Paris City (Hotels & Railway Stations)",
   },
-  { id: "LA_DEFENSE", label: "La Défense" },
+  {
+    id: "LA_DEFENSE",
+    label: "La Défense",
+  },
 ];
 
 const pickupOrder: LocationId[] = [
@@ -298,7 +317,7 @@ function getRate(
   pickup: LocationId,
   dropoff: LocationId,
   passengers: number,
-  type: "oneWay" | "returnTrip"
+  tripType: TripType
 ): number | null {
   if (
     !Number.isInteger(passengers) ||
@@ -314,15 +333,16 @@ function getRate(
     return null;
   }
 
-  // 1, 2 and 3 passengers share index 0.
-  // 4 passengers = index 1, ... 24 = index 21.
+  // Passengers 1, 2 and 3 share the first price.
   const index = passengers <= 3 ? 0 : passengers - 3;
-  const fare = route[type]?.[index];
 
-  return typeof fare === "number" &&
-    Number.isFinite(fare)
-    ? fare
-    : null;
+  const fare = route[tripType]?.[index];
+
+  if (typeof fare !== "number" || !Number.isFinite(fare)) {
+    return null;
+  }
+
+  return fare;
 }
 
 function formatPrice(amount: number | null): string {
@@ -352,31 +372,40 @@ function getTodayInParis(): string {
 }
 
 export default function BookingForm() {
-  const [pickup, setPickup] = useState<LocationId>("CDG");
+  // Journey type
+  const [tripType, setTripType] =
+    useState<TripType>("oneWay");
+
+  // Locations
+  const [pickup, setPickup] =
+    useState<LocationId>("CDG");
+
   const [dropoff, setDropoff] =
     useState<LocationId>("DISNEY");
 
+  // Journey details
   const [pickupDate, setPickupDate] = useState("");
   const [passengers, setPassengers] = useState("2");
 
+  // UI state
   const [todayParis, setTodayParis] = useState("");
-
-  const [showFares, setShowFares] = useState(false);
+  const [showFare, setShowFare] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setTodayParis(getTodayInParis());
   }, []);
 
-  function resetFares() {
-    setShowFares(false);
+  function resetFare() {
+    setShowFare(false);
     setError("");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     setError("");
-    setShowFares(false);
+    setShowFare(false);
 
     if (pickup === dropoff) {
       setError(
@@ -391,42 +420,68 @@ export default function BookingForm() {
     }
 
     if (pickupDate < getTodayInParis()) {
-      setError("Please select a valid pickup date.");
+      setError(
+        "Please select a valid future pickup date."
+      );
       return;
     }
 
-    setShowFares(true);
+    setShowFare(true);
   }
 
   const passengerCount = Number(passengers);
 
-  const oneWayFare = getRate(
+  const selectedFare = getRate(
     pickup,
     dropoff,
     passengerCount,
-    "oneWay"
-  );
-
-  const returnFare = getRate(
-    pickup,
-    dropoff,
-    passengerCount,
-    "returnTrip"
+    tripType
   );
 
   return (
     <div className="booking-card">
+      {/* HEADING */}
       <div className="section-heading">
-        <p className="eyebrow">PLAN YOUR JOURNEY</p>
+        <p className="eyebrow">
+          PLAN YOUR JOURNEY
+        </p>
 
         <h2>Book Your Private Transfer</h2>
 
         <p>
-          Explore private transfers between Paris airports,
-          Disneyland and the city.
+          Comfortable and reliable private transportation
+          across Paris, airports and Disneyland.
         </p>
       </div>
 
+      {/* ONE WAY / BOTH WAYS */}
+      <div className="trip-tabs">
+        <button
+          type="button"
+          className={tripType === "oneWay" ? "active" : ""}
+          aria-pressed={tripType === "oneWay"}
+          onClick={() => {
+            setTripType("oneWay");
+            resetFare();
+          }}
+        >
+          One Way
+        </button>
+
+        <button
+          type="button"
+          className={tripType === "bothWays" ? "active" : ""}
+          aria-pressed={tripType === "bothWays"}
+          onClick={() => {
+            setTripType("bothWays");
+            resetFare();
+          }}
+        >
+          Both Ways
+        </button>
+      </div>
+
+      {/* BOOKING FORM */}
       <form
         className="booking-form"
         onSubmit={handleSubmit}
@@ -438,8 +493,10 @@ export default function BookingForm() {
           <select
             value={pickup}
             onChange={(event) => {
-              setPickup(event.target.value as LocationId);
-              resetFares();
+              setPickup(
+                event.target.value as LocationId
+              );
+              resetFare();
             }}
           >
             {pickupOrder.map((id) => (
@@ -457,8 +514,10 @@ export default function BookingForm() {
           <select
             value={dropoff}
             onChange={(event) => {
-              setDropoff(event.target.value as LocationId);
-              resetFares();
+              setDropoff(
+                event.target.value as LocationId
+              );
+              resetFare();
             }}
           >
             {dropoffOrder.map((id) => (
@@ -480,12 +539,12 @@ export default function BookingForm() {
             value={pickupDate}
             onChange={(event) => {
               setPickupDate(event.target.value);
-              resetFares();
+              resetFare();
             }}
           />
         </label>
 
-        {/* PASSENGERS */}
+        {/* PASSENGER COUNT */}
         <label>
           Number of Passengers
 
@@ -493,7 +552,7 @@ export default function BookingForm() {
             value={passengers}
             onChange={(event) => {
               setPassengers(event.target.value);
-              resetFares();
+              resetFare();
             }}
           >
             {Array.from(
@@ -507,22 +566,24 @@ export default function BookingForm() {
           </select>
         </label>
 
-        {/* FARE LOOKUP */}
+        {/* SUBMIT */}
         <button
           type="submit"
           className="search-button"
         >
-          View Transfer Fares
+          Check Transfer Price
         </button>
       </form>
 
+      {/* ERRORS */}
       {error && (
         <div className="quote-error" role="alert">
           {error}
         </div>
       )}
 
-      {showFares && (
+      {/* SELECTED FARE */}
+      {showFare && (
         <div className="live-quote" role="status">
           <p className="eyebrow">
             VSTRANSFER PRIVATE TRANSPORT
@@ -531,50 +592,77 @@ export default function BookingForm() {
           <h3>Your Transfer Estimate</h3>
 
           <div className="quote-route">
-            <strong>{getLocationLabel(pickup)}</strong>
+            <strong>
+              {getLocationLabel(pickup)}
+            </strong>
 
-            <span aria-hidden="true">↓</span>
+            <span aria-hidden="true">
+              &darr;
+            </span>
 
-            <strong>{getLocationLabel(dropoff)}</strong>
+            <strong>
+              {getLocationLabel(dropoff)}
+            </strong>
           </div>
 
           <div className="quote-stats">
             <div>
+              <small>Journey Type</small>
+
+              <strong>
+                {tripType === "oneWay"
+                  ? "One Way"
+                  : "Both Ways"}
+              </strong>
+            </div>
+
+            <div>
               <small>Pick-up Date</small>
-              <strong>{pickupDate}</strong>
+
+              <strong>
+                {pickupDate}
+              </strong>
             </div>
 
             <div>
               <small>Passengers</small>
-              <strong>{passengerCount}</strong>
+
+              <strong>
+                {passengerCount}
+              </strong>
             </div>
           </div>
 
+          {/* PRICE */}
           <div className="quote-price">
-            <span>One-Way Transfer</span>
+            <span>
+              {tripType === "oneWay"
+                ? "One-Way Transfer Fare"
+                : "Both-Ways Total Fare"}
+            </span>
 
             <strong>
-              {formatPrice(oneWayFare)}
-            </strong>
-          </div>
-
-          <div className="quote-price">
-            <span>Return Transfer (Both Ways)</span>
-
-            <strong>
-              {formatPrice(returnFare)}
+              {formatPrice(selectedFare)}
             </strong>
           </div>
 
           <p className="quote-note">
-            Fares are based on the selected route and
-            passenger count. Return fares cover both
-            journeys.
+            {tripType === "oneWay"
+              ? "This fare covers one transfer journey."
+              : "This is the total fare for both outbound and return journeys."}
           </p>
 
+          {selectedFare === null && (
+            <p className="quote-note">
+              This route does not currently have a
+              published fixed fare. Please contact
+              VsTransfer for pricing.
+            </p>
+          )}
+
           <p className="quote-note">
-            Online reservation and payment are not enabled
-            in this website demonstration.
+            Online reservations and payments are
+            currently unavailable in this demonstration.
           </p>
         </div>
       )}
