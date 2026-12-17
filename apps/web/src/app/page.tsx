@@ -1,5 +1,10 @@
 
+import Image from "next/image";
 import BookingForm from "./components/BookingForm";
+
+// ============================================
+// VSTRANSFER - POPULAR DESTINATIONS
+// ============================================
 
 const popularDestinations = [
   {
@@ -7,53 +12,71 @@ const popularDestinations = [
     category: "AIRPORT TRANSFERS",
     name: "Charles de Gaulle Airport",
     description:
-      "Private transfers to and from Paris CDG Airport.",
+      "Enjoy convenient private transfers to and from Paris Charles de Gaulle Airport.",
+    image: "/destinations/cdg.jpg",
   },
   {
     number: "02",
     category: "AIRPORT TRANSFERS",
     name: "Orly Airport",
     description:
-      "Comfortable transfers connecting Paris Orly Airport.",
+      "Travel comfortably between Paris Orly Airport and your chosen destination.",
+    image: "/destinations/orly.jpg",
   },
   {
     number: "03",
     category: "AIRPORT TRANSFERS",
     name: "Beauvais Airport",
     description:
-      "Private transportation between Beauvais and Paris.",
+      "Discover comfortable private transportation between Beauvais Airport and Paris.",
+    image: "/destinations/beauvais.jpg",
   },
   {
     number: "04",
     category: "DISNEYLAND TRANSFERS",
     name: "Disneyland Paris",
     description:
-      "Comfortable private journeys to Disneyland Paris.",
+      "Enjoy a comfortable private journey to the magical world of Disneyland Paris.",
+    image: "/destinations/disneyland.jpg",
   },
   {
     number: "05",
     category: "CITY TRANSFERS",
     name: "Paris City",
     description:
-      "Transfers serving Paris hotels and railway stations.",
+      "Explore convenient transfers serving Paris hotels, railway stations and the city.",
+    image: "/destinations/paris.jpg",
   },
   {
     number: "06",
     category: "BUSINESS DISTRICT",
     name: "La Défense",
     description:
-      "Private transportation to the La Défense district.",
+      "Travel comfortably to La Défense, the modern business district of Paris.",
+    image: "/destinations/la-defense.jpg",
   },
 ];
 
+// ============================================
+// COMPANY CONTACT INFORMATION
+// ============================================
+
 const companyEmail = "vstransferparis@gmail.com";
+
 const companyAddress =
   "01 allée Charles IX, 94150 Rungis, France";
+
+// ============================================
+// HOMEPAGE
+// ============================================
 
 export default function Home() {
   return (
     <main>
-      {/* NAVIGATION */}
+      {/* =====================================
+          NAVIGATION
+      ===================================== */}
+
       <header className="navbar">
         <a className="brand" href="#home">
           Vs<span>transfer</span>
@@ -72,7 +95,10 @@ export default function Home() {
         </a>
       </header>
 
-      {/* HERO */}
+      {/* =====================================
+          HERO SECTION
+      ===================================== */}
+
       <section className="hero" id="home">
         <div className="hero-content">
           <p className="eyebrow">
@@ -91,76 +117,102 @@ export default function Home() {
           </p>
 
           <a href="#booking" className="primary-button">
-            Book Your Transfer
+            Book Your Transfer &rarr;
           </a>
         </div>
       </section>
 
-      {/* BOOKING FORM */}
+      {/* =====================================
+          BOOKING FORM
+      ===================================== */}
+
       <section className="booking-section" id="booking">
         <BookingForm />
       </section>
 
-      {/* SERVICES */}
+      {/* =====================================
+          PREMIUM SERVICES
+      ===================================== */}
+
       <section className="services-section" id="services">
         <div className="section-heading">
           <p className="eyebrow">WHAT WE OFFER</p>
+
           <h2>Our Premium Services</h2>
+
           <p>
-            Reliable, comfortable and personalised
-            transportation across France.
+            Reliable, comfortable and personalised transportation
+            across France.
           </p>
         </div>
 
         <div className="services-grid">
+          {/* AIRPORT TRANSFERS */}
+
           <article className="service-card luxury-card">
             <div className="service-card-image service-airport">
-              <span className="service-badge">Airport</span>
+              <span className="service-badge">
+                Airport
+              </span>
             </div>
 
             <div className="service-card-content">
               <h3>Airport Transfers</h3>
+
               <p>
                 Smooth private transfers between airports,
                 hotels and key destinations across France
                 with comfort and reliability.
               </p>
+
               <a href="#booking" className="service-link">
                 Book this service &rarr;
               </a>
             </div>
           </article>
 
+          {/* PRIVATE CHAUFFEUR */}
+
           <article className="service-card luxury-card">
             <div className="service-card-image service-chauffeur">
-              <span className="service-badge">Luxury</span>
+              <span className="service-badge">
+                Luxury
+              </span>
             </div>
 
             <div className="service-card-content">
               <h3>Private Chauffeur</h3>
+
               <p>
                 Premium chauffeur-driven journeys for
                 business meetings, city travel and
                 personalised transportation.
               </p>
+
               <a href="#booking" className="service-link">
                 Book this service &rarr;
               </a>
             </div>
           </article>
 
+          {/* PRIVATE TOURS */}
+
           <article className="service-card luxury-card">
             <div className="service-card-image service-tour">
-              <span className="service-badge">Explore</span>
+              <span className="service-badge">
+                Explore
+              </span>
             </div>
 
             <div className="service-card-content">
               <h3>Private Tours</h3>
+
               <p>
                 Discover Paris and iconic French destinations
                 through elegant, flexible and fully private
                 sightseeing experiences.
               </p>
+
               <a href="#booking" className="service-link">
                 Book this service &rarr;
               </a>
@@ -169,26 +221,51 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SIX POPULAR DESTINATIONS */}
-      <section className="popular-routes" id="destinations">
+      {/* =====================================
+          POPULAR DESTINATIONS WITH IMAGES
+      ===================================== */}
+
+      <section
+        className="popular-routes"
+        id="destinations"
+      >
         <div className="section-heading">
-          <p className="eyebrow">EXPLORE FRANCE WITH US</p>
+          <p className="eyebrow">
+            EXPLORE FRANCE WITH US
+          </p>
+
           <h2>Discover Our Popular Destinations</h2>
+
           <p>
-            Explore Paris airports, Disneyland Paris
-            and popular locations across the city.
+            Explore convenient private transfers
+            to Paris airports, Disneyland and
+            popular destinations around the city.
           </p>
         </div>
 
         <div className="routes-grid">
           {popularDestinations.map((destination) => (
             <article
-              className="route-card"
+              className="route-card destination-photo-card"
               key={destination.number}
             >
-              <div className="route-number">
-                {destination.number}
+              {/* DESTINATION IMAGE */}
+
+              <div className="destination-photo">
+                <Image
+                  src={destination.image}
+                  alt={`View of ${destination.name}`}
+                  fill
+                  sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                  className="destination-image"
+                />
+
+                <span className="destination-photo-number">
+                  {destination.number}
+                </span>
               </div>
+
+              {/* DESTINATION INFORMATION */}
 
               <div className="route-details">
                 <span className="route-label">
@@ -196,9 +273,13 @@ export default function Home() {
                 </span>
 
                 <h3>{destination.name}</h3>
+
                 <p>{destination.description}</p>
 
-                <a href="#booking" className="route-link">
+                <a
+                  href="#booking"
+                  className="route-link"
+                >
                   Plan Your Transfer &rarr;
                 </a>
               </div>
@@ -207,178 +288,212 @@ export default function Home() {
         </div>
       </section>
 
-      
-{/* WHY CHOOSE US - PREMIUM DESIGN */}
-<section className="why-section" id="why-us">
-  <div className="why-container">
-    <div className="section-heading why-heading">
-      <p className="eyebrow">TRAVEL WITH CONFIDENCE</p>
+      {/* =====================================
+          WHY CHOOSE VSTRANSFER
+      ===================================== */}
 
-      <h2>Why Choose VsTransfer?</h2>
+      <section className="why-section" id="why-us">
+        <div className="why-container">
+          <div className="section-heading why-heading">
+            <p className="eyebrow">
+              TRAVEL WITH CONFIDENCE
+            </p>
 
-      <p>
-        Your journey deserves more than just transportation.
-        Discover a comfortable and convenient way to travel
-        around Paris and its surrounding destinations.
-      </p>
+            <h2>Why Choose VsTransfer?</h2>
 
-      <div className="why-heading-line" />
-    </div>
+            <p>
+              Your journey deserves more than just
+              transportation. Discover a comfortable and
+              convenient way to travel around Paris and
+              its surrounding destinations.
+            </p>
 
-    <div className="features-grid">
-
-      {/* CARD 1 */}
-      <article className="why-feature-card">
-        <div className="why-card-top">
-          <div className="why-icon-box">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
+            <div className="why-heading-line" />
           </div>
-          <span className="why-card-number">01</span>
-        </div>
 
-        <h3>Professional Service</h3>
-        <p>
-          Enjoy a comfortable journey with professional
-          drivers and a service focused on your travel needs.
-        </p>
+          <div className="features-grid">
+            {/* PROFESSIONAL SERVICE */}
 
-        <div className="why-card-decoration" />
-      </article>
+            <article className="why-feature-card">
+              <div className="why-card-top">
+                <div className="why-icon-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="30"
+                    height="30"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </div>
 
-      {/* CARD 2 */}
-      <article className="why-feature-card">
-        <div className="why-card-top">
-          <div className="why-icon-box">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 17h14l1-6-2-5H6l-2 5 1 6z" />
-              <path d="M5 11h14" />
-              <circle cx="7.5" cy="14" r="1" />
-              <circle cx="16.5" cy="14" r="1" />
-              <path d="M5 17v2M19 17v2" />
-            </svg>
+                <span className="why-card-number">
+                  01
+                </span>
+              </div>
+
+              <h3>Professional Service</h3>
+
+              <p>
+                Enjoy a comfortable journey with professional
+                drivers and a service focused on your
+                travel needs.
+              </p>
+
+              <div className="why-card-decoration" />
+            </article>
+
+            {/* PRIVATE TRANSFERS */}
+
+            <article className="why-feature-card">
+              <div className="why-card-top">
+                <div className="why-icon-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="30"
+                    height="30"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 17h14l1-6-2-5H6l-2 5 1 6z" />
+                    <path d="M5 11h14" />
+                    <circle cx="7.5" cy="14" r="1" />
+                    <circle cx="16.5" cy="14" r="1" />
+                    <path d="M5 17v2M19 17v2" />
+                  </svg>
+                </div>
+
+                <span className="why-card-number">
+                  02
+                </span>
+              </div>
+
+              <h3>Comfortable Private Transfers</h3>
+
+              <p>
+                Travel privately with your family,
+                friends or group, without sharing
+                your journey with other passengers.
+              </p>
+
+              <div className="why-card-decoration" />
+            </article>
+
+            {/* CLEAR TRANSFER FARES */}
+
+            <article className="why-feature-card">
+              <div className="why-card-top">
+                <div className="why-icon-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="30"
+                    height="30"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 12V5a2 2 0 0 0-2-2h-7L3 11l9 9 8-8z" />
+                    <circle cx="16" cy="8" r="1" />
+                    <path d="M8 13h5" />
+                  </svg>
+                </div>
+
+                <span className="why-card-number">
+                  03
+                </span>
+              </div>
+
+              <h3>Clear Transfer Fares</h3>
+
+              <p>
+                Check your transfer fare based on
+                your selected route, passenger count
+                and journey type before making an enquiry.
+              </p>
+
+              <div className="why-card-decoration" />
+            </article>
+
+            {/* FREE BABY SEATS */}
+
+            <article className="why-feature-card">
+              <div className="why-card-top">
+                <div className="why-icon-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="30"
+                    height="30"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9 10h.01M15 10h.01" />
+                    <path d="M8.5 14a4 4 0 0 0 7 0" />
+                    <path d="M12 3c-1 2-2 2-2 4" />
+                  </svg>
+                </div>
+
+                <span className="why-card-number">
+                  04
+                </span>
+              </div>
+
+              <h3>Free Baby &amp; Booster Seats</h3>
+
+              <p>
+                Travelling with little ones?
+                Baby and booster seats are provided
+                free of charge for your journey.
+              </p>
+
+              <div className="why-card-decoration" />
+            </article>
           </div>
-          <span className="why-card-number">02</span>
-        </div>
 
-        <h3>Comfortable Private Transfers</h3>
-        <p>
-          Travel privately with your family, friends
-          or group, without sharing your journey
-          with other passengers.
-        </p>
+          <div className="why-bottom">
+            <p>
+              Discover your next private transfer
+              with VsTransfer.
+            </p>
 
-        <div className="why-card-decoration" />
-      </article>
-
-      {/* CARD 3 */}
-      <article className="why-feature-card">
-        <div className="why-card-top">
-          <div className="why-icon-box">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+            <a
+              href="#booking"
+              className="why-book-button"
             >
-              <path d="M20 12V5a2 2 0 0 0-2-2h-7L3 11l9 9 8-8z" />
-              <circle cx="16" cy="8" r="1" />
-              <path d="M8 13h5" />
-            </svg>
+              Explore Transfer Prices
+              <span aria-hidden="true">
+                &rarr;
+              </span>
+            </a>
           </div>
-          <span className="why-card-number">03</span>
         </div>
+      </section>
 
-        <h3>Clear Transfer Fares</h3>
-        <p>
-          Check your transfer fare based on your
-          selected route, passenger count and
-          journey type before making an enquiry.
-        </p>
+      {/* =====================================
+          CONTACT US
+      ===================================== */}
 
-        <div className="why-card-decoration" />
-      </article>
-
-      {/* CARD 4 */}
-      <article className="why-feature-card">
-        <div className="why-card-top">
-          <div className="why-icon-box">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9 10h.01M15 10h.01" />
-              <path d="M8.5 14a4 4 0 0 0 7 0" />
-              <path d="M12 3c-1 2-2 2-2 4" />
-            </svg>
-          </div>
-          <span className="why-card-number">04</span>
-        </div>
-
-        <h3>Free Baby &amp; Booster Seats</h3>
-        <p>
-          Travelling with little ones?
-          Baby and booster seats are provided
-          free of charge for your journey.
-        </p>
-
-        <div className="why-card-decoration" />
-      </article>
-    </div>
-
-    <div className="why-bottom">
-      <p>
-        Discover your next private transfer with VsTransfer.
-      </p>
-
-      <a href="#booking" className="why-book-button">
-        Explore Transfer Prices
-        <span aria-hidden="true">&rarr;</span>
-      </a>
-    </div>
-  </div>
-</section>
-
-      {/* CONTACT US */}
       <section
         className="contact-section vs-contact-section"
         id="contact"
@@ -412,6 +527,7 @@ export default function Home() {
               <span className="vs-contact-item-label">
                 Email Address
               </span>
+
               <a href={`mailto:${companyEmail}`}>
                 {companyEmail}
               </a>
@@ -421,26 +537,35 @@ export default function Home() {
               <span className="vs-contact-item-label">
                 Office Address
               </span>
-              <address>{companyAddress}</address>
+
+              <address>
+                {companyAddress}
+              </address>
             </div>
 
             <div className="vs-contact-item">
               <span className="vs-contact-item-label">
                 Travel Enquiries
               </span>
+
               <p>
-                Tell us your pickup location, destination,
-                travel date and passenger requirements.
+                Tell us your pickup location,
+                destination, travel date and
+                passenger requirements.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* PROFESSIONAL FOOTER */}
+      {/* =====================================
+          FOOTER
+      ===================================== */}
+
       <footer className="vs-footer">
         <div className="vs-footer-inner">
-          {/* COLUMN 1: BRAND */}
+          {/* COMPANY INFORMATION */}
+
           <div className="vs-footer-column vs-footer-brand">
             <a className="brand" href="#home">
               Vs<span>transfer</span>
@@ -452,12 +577,16 @@ export default function Home() {
               destinations in France.
             </p>
 
-            <a className="vs-footer-book" href="#booking">
+            <a
+              className="vs-footer-book"
+              href="#booking"
+            >
               Plan Your Transfer &rarr;
             </a>
           </div>
 
-          {/* COLUMN 2: QUICK LINKS */}
+          {/* QUICK LINKS */}
+
           <nav
             className="vs-footer-column"
             aria-label="Footer quick links"
@@ -465,47 +594,55 @@ export default function Home() {
             <h3>Quick Links</h3>
 
             <a href="#home">Home</a>
-            <a href="#booking">Check Transfer Prices</a>
-            <a href="#services">Our Services</a>
-            <a href="#destinations">Popular Destinations</a>
-            <a href="#why-us">Why Choose Us</a>
-            <a href="#contact">Contact Us</a>
+
+            <a href="#booking">
+              Check Transfer Prices
+            </a>
+
+            <a href="#services">
+              Our Services
+            </a>
+
+            <a href="#destinations">
+              Popular Destinations
+            </a>
+
+            <a href="#why-us">
+              Why Choose Us
+            </a>
+
+            <a href="#contact">
+              Contact Us
+            </a>
           </nav>
 
-          {/* COLUMN 3: DESTINATIONS */}
+          {/* OUR DESTINATIONS */}
+
           <nav
             className="vs-footer-column"
             aria-label="Footer destinations"
           >
             <h3>Our Destinations</h3>
 
-            <a href="#destinations">
-              Charles de Gaulle Airport
-            </a>
-            <a href="#destinations">
-              Orly Airport
-            </a>
-            <a href="#destinations">
-              Beauvais Airport
-            </a>
-            <a href="#destinations">
-              Disneyland Paris
-            </a>
-            <a href="#destinations">
-              Paris City
-            </a>
-            <a href="#destinations">
-              La Défense
-            </a>
+            {popularDestinations.map((destination) => (
+              <a
+                key={destination.number}
+                href="#destinations"
+              >
+                {destination.name}
+              </a>
+            ))}
           </nav>
 
-          {/* COLUMN 4: CONTACT */}
+          {/* CONTACT INFORMATION */}
+
           <div className="vs-footer-column">
             <h3>Contact Us</h3>
 
             <span className="vs-footer-label">
               Email
             </span>
+
             <a href={`mailto:${companyEmail}`}>
               {companyEmail}
             </a>
@@ -513,6 +650,7 @@ export default function Home() {
             <span className="vs-footer-label">
               Address
             </span>
+
             <address>
               01 allée Charles IX
               <br />
@@ -521,13 +659,17 @@ export default function Home() {
               France
             </address>
 
-            <a className="vs-footer-contact-link" href="#contact">
+            <a
+              className="vs-footer-contact-link"
+              href="#contact"
+            >
               Contact Information &rarr;
             </a>
           </div>
         </div>
 
         {/* FOOTER BOTTOM */}
+
         <div className="vs-footer-bottom">
           <p>
             &copy; {new Date().getFullYear()} VsTransfer.
@@ -539,7 +681,7 @@ export default function Home() {
           </p>
 
           <a href="#home">
-            Back to Top 
+            Back to Top &uarr;
           </a>
         </div>
       </footer>

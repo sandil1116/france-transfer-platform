@@ -1254,3 +1254,98 @@ footer p {
     transition: none;
   }
 }
+
+
+
+/* Popular Destinations - Photo Cards */
+
+.popular-routes .destination-photo-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e9e4db;
+  box-shadow: 0 10px 35px rgba(15, 30, 50, 0.07);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.popular-routes .destination-photo-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 45px rgba(15, 30, 50, 0.15);
+}
+
+.destination-photo {
+  position: relative;
+  height: 210px;
+  width: 100%;
+  overflow: hidden;
+  background: #dce3e9;
+}
+
+.destination-image {
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.destination-photo-card:hover .destination-image {
+  transform: scale(1.07);
+}
+
+.destination-photo-number {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  left: 16px;
+  padding: 8px 13px;
+  background: rgba(15, 30, 50, 0.85);
+  color: #d8b77c;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.popular-routes .destination-photo-card .route-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 24px;
+  text-align: left;
+}
+
+.popular-routes .destination-photo-card .route-details h3 {
+  font-size: 21px;
+  margin: 12px 0;
+  color: #17263c;
+}
+
+.popular-routes .destination-photo-card .route-details p {
+  color: #657084;
+  line-height: 1.7;
+  flex: 1;
+}
+
+.popular-routes .destination-photo-card .route-link {
+  margin-top: 18px;
+  color: #a48650;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.popular-routes .destination-photo-card .route-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .destination-photo {
+    height: 190px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .destination-photo-card,
+  .destination-image {
+    transition: none;
+  }
+}
