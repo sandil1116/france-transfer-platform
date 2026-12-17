@@ -7,26 +7,264 @@ type LocationId =
   | "CDG"
   | "ORLY"
   | "BEAUVAIS"
-  | "DISNEYLAND"
-  | "PARIS_CITY"
+  | "DISNEY"
+  | "PARIS"
   | "LA_DEFENSE";
 
-type TripType = "one-way" | "return";
+type RatePair = {
+  oneWay: number[];
+  returnTrip?: number[];
+};
 
-type ServiceType =
-  | "AIRPORT_TRANSFER"
-  | "HOTEL_TRANSFER"
-  | "PRIVATE_CHAUFFEUR"
-  | "SIGHTSEEING"
-  | "PILOT_TRANSFER";
+// All arrays correspond to:
+// 1-3, 4, 5, 6, 7, 8, 9, 10, ... 24 passengers.
+//
+// Rates are taken from VsTransfer's supplied price sheet.
+// Lower rates for higher passenger counts are intentional
+// and must not be automatically adjusted.
+
+const rates: Record<string, RatePair> = {
+  "CDG|PARIS": {
+    oneWay: [
+      75, 75, 90, 90, 100, 110, 180, 180, 180, 180,
+      180, 200, 210, 220, 245, 255, 270, 280, 285, 300,
+      315, 330,
+    ],
+    returnTrip: [
+      150, 150, 164, 180, 200, 220, 310, 320, 330, 345,
+      360, 400, 420, 435, 490, 510, 540, 560, 570, 600,
+      630, 660,
+    ],
+  },
+
+  "CDG|ORLY": {
+    oneWay: [
+      100, 115, 120, 132, 140, 140, 280, 240, 255, 270,
+      280, 280, 280, 280, 390, 405, 410, 415, 420, 420,
+      420, 420,
+    ],
+    returnTrip: [
+      200, 200, 210, 230, 240, 255, 410, 425, 435, 460,
+      475, 495, 505, 510, 690, 700, 705, 715, 720, 735,
+      745, 750,
+    ],
+  },
+
+  "CDG|DISNEY": {
+    oneWay: [
+      70, 75, 82, 86, 90, 95, 155, 160, 165, 172,
+      176, 180, 185, 190, 255, 258, 262, 267, 270, 275,
+      280, 285,
+    ],
+    returnTrip: [
+      140, 150, 164, 172, 180, 190, 310, 320, 330, 344,
+      352, 360, 370, 380, 510, 516, 524, 534, 540, 550,
+      560, 570,
+    ],
+  },
+
+  "CDG|LA_DEFENSE": {
+    oneWay: [
+      70, 70, 75, 75, 90, 90, 140, 140, 150, 150,
+      160, 160, 180, 180, 225, 225, 240, 240, 240, 255,
+      255, 255,
+    ],
+    returnTrip: [
+      140, 140, 150, 150, 180, 180, 255, 270, 285, 285,
+      300, 300, 315, 315, 450, 450, 465, 465, 480, 495,
+      510, 510,
+    ],
+  },
+
+  "ORLY|PARIS": {
+    oneWay: [
+      70, 70, 75, 75, 90, 100, 140, 150, 150, 150,
+      160, 160, 180, 200, 225, 225, 240, 240, 270, 270,
+      290, 300,
+    ],
+    returnTrip: [
+      140, 140, 150, 150, 180, 200, 280, 280, 300, 300,
+      320, 320, 390, 400, 450, 450, 480, 480, 540, 540,
+      580, 600,
+    ],
+  },
+
+  "ORLY|DISNEY": {
+    oneWay: [
+      75, 79, 82, 90, 95, 100, 155, 160, 180, 180,
+      180, 190, 195, 200, 250, 255, 265, 275, 285, 250,
+      295, 300,
+    ],
+    returnTrip: [
+      150, 158, 164, 180, 190, 200, 309, 320, 330, 338,
+      360, 380, 390, 400, 500, 510, 529, 550, 570, 579,
+      590, 600,
+    ],
+  },
+
+  "BEAUVAIS|PARIS": {
+    oneWay: [
+      140, 140, 140, 150, 150, 150, 280, 280, 290, 290,
+      300, 300, 300, 300, 420, 420, 435, 435, 435, 450,
+      450, 450,
+    ],
+    returnTrip: [
+      280, 280, 280, 290, 300, 300, 560, 560, 560, 580,
+      585, 600, 600, 600, 790, 810, 810, 830, 842, 860,
+      875, 900,
+    ],
+  },
+
+  "BEAUVAIS|DISNEY": {
+    oneWay: [
+      140, 150, 160, 165, 180, 185, 300, 316, 320, 325,
+      340, 347, 360, 370, 465, 480, 491, 510, 527, 533,
+      543, 555,
+    ],
+    returnTrip: [
+      280, 300, 320, 330, 360, 370, 600, 632, 640, 650,
+      680, 694, 720, 740, 930, 960, 982, 1020, 1054, 1066,
+      1085, 1110,
+    ],
+  },
+
+  "DISNEY|CDG": {
+    oneWay: [
+      70, 75, 82, 86, 90, 95, 155, 160, 165, 172,
+      176, 180, 185, 190, 255, 258, 262, 267, 270, 275,
+      280, 285,
+    ],
+    returnTrip: [
+      140, 150, 164, 172, 180, 190, 310, 320, 330, 344,
+      352, 360, 370, 380, 510, 516, 524, 534, 540, 550,
+      560, 570,
+    ],
+  },
+
+  "DISNEY|ORLY": {
+    oneWay: [
+      75, 79, 82, 90, 95, 100, 155, 160, 165, 169,
+      180, 190, 195, 200, 250, 255, 265, 275, 285, 290,
+      295, 300,
+    ],
+    returnTrip: [
+      150, 158, 162, 169, 190, 200, 309, 320, 330, 338,
+      360, 380, 390, 400, 500, 510, 529, 550, 570, 579,
+      590, 600,
+    ],
+  },
+
+  "DISNEY|PARIS": {
+    oneWay: [
+      79, 86, 90, 96, 100, 110, 172, 180, 185, 190,
+      195, 200, 205, 213, 281, 285, 290, 295, 300, 309,
+      320, 330,
+    ],
+    returnTrip: [
+      140, 140, 150, 160, 180, 180, 320, 340, 340, 340,
+      360, 380, 380, 380, 510, 510, 530, 550, 570, 570,
+      570, 570,
+    ],
+  },
+
+  "DISNEY|BEAUVAIS": {
+    oneWay: [
+      140, 150, 160, 165, 180, 185, 300, 316, 320, 325,
+      340, 347, 360, 370, 465, 480, 491, 510, 527, 533,
+      543, 555,
+    ],
+    returnTrip: [
+      280, 300, 320, 330, 360, 370, 600, 632, 640, 650,
+      680, 694, 720, 740, 930, 960, 982, 1020, 1054, 1066,
+      1085, 1110,
+    ],
+  },
+
+  "PARIS|CDG": {
+    oneWay: [
+      75, 75, 90, 90, 100, 110, 180, 180, 180, 180,
+      180, 200, 210, 220, 245, 255, 270, 280, 285, 300,
+      315, 330,
+    ],
+    returnTrip: [
+      150, 150, 164, 180, 200, 220, 310, 320, 330, 345,
+      360, 400, 420, 435, 490, 510, 540, 560, 570, 600,
+      630, 660,
+    ],
+  },
+
+  "PARIS|ORLY": {
+    oneWay: [
+      70, 70, 75, 75, 90, 100, 140, 150, 150, 150,
+      160, 180, 180, 200, 225, 225, 240, 240, 270, 270,
+      290, 300,
+    ],
+    returnTrip: [
+      140, 140, 150, 150, 180, 200, 280, 280, 300, 300,
+      320, 320, 390, 400, 450, 450, 480, 480, 540, 540,
+      580, 600,
+    ],
+  },
+
+  "PARIS|DISNEY": {
+    oneWay: [
+      79, 86, 90, 96, 100, 110, 172, 180, 185, 190,
+      195, 200, 205, 213, 281, 285, 290, 295, 300, 309,
+      320, 330,
+    ],
+    returnTrip: [
+      140, 140, 150, 160, 180, 180, 320, 340, 340, 340,
+      360, 360, 380, 380, 510, 510, 530, 550, 570, 570,
+      570, 570,
+    ],
+  },
+
+  "PARIS|BEAUVAIS": {
+    oneWay: [
+      140, 140, 140, 150, 150, 150, 280, 280, 290, 290,
+      300, 300, 300, 300, 420, 420, 435, 435, 435, 450,
+      450, 450,
+    ],
+    returnTrip: [
+      280, 280, 280, 290, 300, 300, 560, 560, 560, 585,
+      580, 600, 600, 600, 790, 810, 810, 830, 842, 860,
+      875, 900,
+    ],
+  },
+
+  // PARIS → Paris Train Stations is also listed in
+  // the company price sheet. It is not exposed yet
+  // because the requested dropdown has only six locations.
+
+  "PARIS|TRAIN_STATIONS": {
+    oneWay: [
+      55, 55, 60, 60, 75, 75, 110, 120, 120, 120,
+      130, 140, 150, 150, 180, 180, 195, 195, 210, 210,
+      225, 225,
+    ],
+  },
+
+  "ORLY|CDG": {
+    oneWay: [
+      100, 115, 120, 132, 140, 140, 240, 240, 255, 270,
+      280, 280, 280, 280, 390, 405, 410, 415, 420, 420,
+      420, 420,
+    ],
+    returnTrip: [
+      200, 200, 210, 230, 240, 255, 410, 425, 435, 460,
+      475, 495, 505, 510, 690, 700, 705, 715, 720, 735,
+      745, 750,
+    ],
+  },
+};
 
 const locations: { id: LocationId; label: string }[] = [
-  { id: "CDG", label: "Charles de Gaulle Airport" },
+  { id: "CDG", label: "Charles de Gaulle Airport (CDG)" },
   { id: "ORLY", label: "Orly Airport" },
   { id: "BEAUVAIS", label: "Beauvais Airport" },
-  { id: "DISNEYLAND", label: "Disneyland" },
+  { id: "DISNEY", label: "Disneyland Paris" },
   {
-    id: "PARIS_CITY",
+    id: "PARIS",
     label: "Paris City (hotels & railway stations)",
   },
   { id: "LA_DEFENSE", label: "La Défense" },
@@ -36,40 +274,69 @@ const pickupOrder: LocationId[] = [
   "CDG",
   "ORLY",
   "BEAUVAIS",
-  "DISNEYLAND",
-  "PARIS_CITY",
+  "DISNEY",
+  "PARIS",
   "LA_DEFENSE",
 ];
 
 const dropoffOrder: LocationId[] = [
-  "DISNEYLAND",
-  "PARIS_CITY",
+  "DISNEY",
+  "PARIS",
   "LA_DEFENSE",
   "CDG",
   "ORLY",
   "BEAUVAIS",
 ];
 
-const services: { value: ServiceType; label: string }[] = [
-  { value: "AIRPORT_TRANSFER", label: "Airport Transfer" },
-  { value: "HOTEL_TRANSFER", label: "Hotel Transfer" },
-  { value: "PRIVATE_CHAUFFEUR", label: "Private Chauffeur" },
-  { value: "SIGHTSEEING", label: "Sightseeing Tour" },
-  { value: "PILOT_TRANSFER", label: "Pilot Transfer" },
-];
-
-// Add the company's confirmed one-way prices here later.
-// Prices are in EUR. Do not assume reverse journeys
-// have the same fare unless the company confirms it.
-const transferPrices: Partial<
-  Record<LocationId, Partial<Record<LocationId, number>>>
-> = {};
-
-function getLocationLabel(id: LocationId) {
-  return locations.find((location) => location.id === id)?.label ?? id;
+function getLocationLabel(id: LocationId): string {
+  return (
+    locations.find((location) => location.id === id)?.label ?? id
+  );
 }
 
-function getParisDate() {
+function getRate(
+  pickup: LocationId,
+  dropoff: LocationId,
+  passengers: number,
+  type: "oneWay" | "returnTrip"
+): number | null {
+  if (
+    !Number.isInteger(passengers) ||
+    passengers < 1 ||
+    passengers > 24
+  ) {
+    return null;
+  }
+
+  const route = rates[`${pickup}|${dropoff}`];
+
+  if (!route) {
+    return null;
+  }
+
+  // 1, 2 and 3 passengers share index 0.
+  // 4 passengers = index 1, ... 24 = index 21.
+  const index = passengers <= 3 ? 0 : passengers - 3;
+  const fare = route[type]?.[index];
+
+  return typeof fare === "number" &&
+    Number.isFinite(fare)
+    ? fare
+    : null;
+}
+
+function formatPrice(amount: number | null): string {
+  if (amount === null) {
+    return "Price on request";
+  }
+
+  return new Intl.NumberFormat("en-IE", {
+    style: "currency",
+    currency: "EUR",
+  }).format(amount);
+}
+
+function getTodayInParis(): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
       timeZone: "Europe/Paris",
@@ -85,168 +352,127 @@ function getParisDate() {
 }
 
 export default function BookingForm() {
-  const [serviceType, setServiceType] =
-    useState<ServiceType>("AIRPORT_TRANSFER");
-
-  const [tripType, setTripType] =
-    useState<TripType>("one-way");
-
   const [pickup, setPickup] = useState<LocationId>("CDG");
-  const [dropoff, setDropoff] = useState<LocationId>("DISNEYLAND");
+  const [dropoff, setDropoff] =
+    useState<LocationId>("DISNEY");
 
   const [pickupDate, setPickupDate] = useState("");
-  const [returnDate, setReturnDate] = useState("");
-
   const [passengers, setPassengers] = useState("2");
-  const [luggage, setLuggage] = useState("2");
 
   const [todayParis, setTodayParis] = useState("");
 
-  const [showSummary, setShowSummary] = useState(false);
+  const [showFares, setShowFares] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setTodayParis(getParisDate());
+    setTodayParis(getTodayInParis());
   }, []);
 
-  function resetSummary() {
-    setShowSummary(false);
+  function resetFares() {
+    setShowFares(false);
     setError("");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setShowSummary(false);
+    setShowFares(false);
 
     if (pickup === dropoff) {
-      setError("Please select two different locations.");
+      setError(
+        "Please select different pickup and drop-off locations."
+      );
       return;
     }
 
-    if (todayParis && pickupDate < todayParis) {
-      setError("Please select a valid future pickup date.");
+    if (!pickupDate) {
+      setError("Please select your pickup date.");
       return;
     }
 
-    if (
-      tripType === "return" &&
-      (!returnDate || returnDate < pickupDate)
-    ) {
-      setError("Return date must not be before pickup date.");
+    if (pickupDate < getTodayInParis()) {
+      setError("Please select a valid pickup date.");
       return;
     }
 
-    setShowSummary(true);
+    setShowFares(true);
   }
 
-  const outboundFare = transferPrices[pickup]?.[dropoff];
+  const passengerCount = Number(passengers);
 
-  const displayFare =
-    tripType === "one-way" &&
-    outboundFare !== undefined &&
-    Number.isFinite(outboundFare)
-      ? new Intl.NumberFormat("en-IE", {
-          style: "currency",
-          currency: "EUR",
-        }).format(outboundFare)
-      : null;
+  const oneWayFare = getRate(
+    pickup,
+    dropoff,
+    passengerCount,
+    "oneWay"
+  );
+
+  const returnFare = getRate(
+    pickup,
+    dropoff,
+    passengerCount,
+    "returnTrip"
+  );
 
   return (
     <div className="booking-card">
       <div className="section-heading">
         <p className="eyebrow">PLAN YOUR JOURNEY</p>
+
         <h2>Book Your Private Transfer</h2>
+
         <p>
-          Reliable and comfortable transportation across Paris,
-          airports and Disneyland.
+          Explore private transfers between Paris airports,
+          Disneyland and the city.
         </p>
       </div>
 
-      <div className="trip-tabs">
-        <button
-          type="button"
-          className={tripType === "one-way" ? "active" : ""}
-          onClick={() => {
-            setTripType("one-way");
-            resetSummary();
-          }}
-        >
-          One Way
-        </button>
-
-        <button
-          type="button"
-          className={tripType === "return" ? "active" : ""}
-          onClick={() => {
-            setTripType("return");
-            resetSummary();
-          }}
-        >
-          Return Trip
-        </button>
-      </div>
-
-      <form className="booking-form" onSubmit={handleSubmit}>
+      <form
+        className="booking-form"
+        onSubmit={handleSubmit}
+      >
+        {/* PICKUP LOCATION */}
         <label>
-          Transfer Service
+          Pick-up From
+
           <select
-            value={serviceType}
+            value={pickup}
             onChange={(event) => {
-              setServiceType(event.target.value as ServiceType);
-              resetSummary();
+              setPickup(event.target.value as LocationId);
+              resetFares();
             }}
           >
-            {services.map((service) => (
-              <option key={service.value} value={service.value}>
-                {service.label}
+            {pickupOrder.map((id) => (
+              <option key={id} value={id}>
+                {getLocationLabel(id)}
               </option>
             ))}
           </select>
         </label>
 
-        
-{/* PICKUP LOCATION DROPDOWN */}
-<label>
-  Pick-up From
+        {/* DESTINATION */}
+        <label>
+          Drop To
 
-  <select
-    value={pickup}
-    onChange={(event) => {
-      setPickup(event.target.value as LocationId);
-      resetSummary();
-    }}
-  >
-    {pickupOrder.map((id) => (
-      <option key={id} value={id}>
-        {getLocationLabel(id)}
-      </option>
-    ))}
-  </select>
-</label>
+          <select
+            value={dropoff}
+            onChange={(event) => {
+              setDropoff(event.target.value as LocationId);
+              resetFares();
+            }}
+          >
+            {dropoffOrder.map((id) => (
+              <option key={id} value={id}>
+                {getLocationLabel(id)}
+              </option>
+            ))}
+          </select>
+        </label>
 
-{/* DROP-OFF LOCATION DROPDOWN */}
-<label>
-  Drop To
-
-  <select
-    value={dropoff}
-    onChange={(event) => {
-      setDropoff(event.target.value as LocationId);
-      resetSummary();
-    }}
-  >
-    {dropoffOrder.map((id) => (
-      <option key={id} value={id}>
-        {getLocationLabel(id)}
-      </option>
-    ))}
-  </select>
-</label>
-
-
+        {/* PICKUP DATE */}
         <label>
           Pick-up Date
+
           <input
             type="date"
             required
@@ -254,67 +480,39 @@ export default function BookingForm() {
             value={pickupDate}
             onChange={(event) => {
               setPickupDate(event.target.value);
-              resetSummary();
+              resetFares();
             }}
           />
         </label>
 
-        {tripType === "return" && (
-          <label>
-            Return Date
-            <input
-              type="date"
-              required
-              min={pickupDate || todayParis || undefined}
-              value={returnDate}
-              onChange={(event) => {
-                setReturnDate(event.target.value);
-                resetSummary();
-              }}
-            />
-          </label>
-        )}
-
+        {/* PASSENGERS */}
         <label>
-          Passengers
+          Number of Passengers
+
           <select
             value={passengers}
             onChange={(event) => {
               setPassengers(event.target.value);
-              resetSummary();
+              resetFares();
             }}
           >
-            {Array.from({ length: 8 }, (_, i) => i + 1).map(
-              (count) => (
-                <option key={count} value={count}>
-                  {count} Passenger{count > 1 ? "s" : ""}
-                </option>
-              )
-            )}
+            {Array.from(
+              { length: 24 },
+              (_, index) => index + 1
+            ).map((count) => (
+              <option key={count} value={count}>
+                {count} Passenger{count > 1 ? "s" : ""}
+              </option>
+            ))}
           </select>
         </label>
 
-        <label>
-          Luggage Pieces
-          <select
-            value={luggage}
-            onChange={(event) => {
-              setLuggage(event.target.value);
-              resetSummary();
-            }}
-          >
-            {Array.from({ length: 9 }, (_, i) => i).map(
-              (count) => (
-                <option key={count} value={count}>
-                  {count} {count === 1 ? "Bag" : "Bags"}
-                </option>
-              )
-            )}
-          </select>
-        </label>
-
-        <button type="submit" className="search-button">
-          View Transfer Details
+        {/* FARE LOOKUP */}
+        <button
+          type="submit"
+          className="search-button"
+        >
+          View Transfer Fares
         </button>
       </form>
 
@@ -324,14 +522,19 @@ export default function BookingForm() {
         </div>
       )}
 
-      {showSummary && (
+      {showFares && (
         <div className="live-quote" role="status">
-          <p className="eyebrow">YOUR SELECTED TRANSFER</p>
-          <h3>Journey Summary</h3>
+          <p className="eyebrow">
+            VSTRANSFER PRIVATE TRANSPORT
+          </p>
+
+          <h3>Your Transfer Estimate</h3>
 
           <div className="quote-route">
             <strong>{getLocationLabel(pickup)}</strong>
+
             <span aria-hidden="true">↓</span>
+
             <strong>{getLocationLabel(dropoff)}</strong>
           </div>
 
@@ -340,36 +543,38 @@ export default function BookingForm() {
               <small>Pick-up Date</small>
               <strong>{pickupDate}</strong>
             </div>
+
             <div>
               <small>Passengers</small>
-              <strong>{passengers}</strong>
+              <strong>{passengerCount}</strong>
             </div>
-            <div>
-              <small>Luggage</small>
-              <strong>{luggage}</strong>
-            </div>
-            {tripType === "return" && (
-              <div>
-                <small>Return Date</small>
-                <strong>{returnDate}</strong>
-              </div>
-            )}
           </div>
 
           <div className="quote-price">
-            <span>Transfer Fare</span>
-            <strong>{displayFare ?? "Contact us for fare"}</strong>
+            <span>One-Way Transfer</span>
+
+            <strong>
+              {formatPrice(oneWayFare)}
+            </strong>
+          </div>
+
+          <div className="quote-price">
+            <span>Return Transfer (Both Ways)</span>
+
+            <strong>
+              {formatPrice(returnFare)}
+            </strong>
           </div>
 
           <p className="quote-note">
-            {tripType === "return"
-              ? "Return-trip pricing requires confirmation."
-              : "Fixed fares will be displayed after the official price list is configured."}
+            Fares are based on the selected route and
+            passenger count. Return fares cover both
+            journeys.
           </p>
 
           <p className="quote-note">
             Online reservation and payment are not enabled
-            in this demonstration.
+            in this website demonstration.
           </p>
         </div>
       )}
