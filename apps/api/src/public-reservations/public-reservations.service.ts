@@ -2,9 +2,12 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
+  NotFoundException,
 } from "@nestjs/common";
 
 import { randomBytes } from "node:crypto";
+
 import { PrismaService } from "../prisma/prisma.service";
 
 import {
@@ -12,6 +15,10 @@ import {
   isLocation,
   isTripType,
 } from "./transfer-fares";
+
+// ==========================================
+// TYPES
+// ==========================================
 
 type Data = Record<string, unknown>;
 
@@ -26,6 +33,28 @@ type Journey = {
   flightDepartureTime?: string;
 };
 
+type ReservationStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "CANCELLED";
+
+type NotificationDetails = {
+  reference: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  comments: string;
+  pickup: string;
+  dropoff: string;
+  tripType: string;
+  adults: number;
+  children: number;
+  infants: number;
+  fareCents: number;
+  outbound: Journey;
+  returnTrip: Journey | null;
+};
+
 // ==========================================
 // VALIDATION HELPERS
 // ==========================================
@@ -35,7 +64,7 @@ function objectValue(
   name: string,
 ): Data {
   if (
-    !value ||
+    value === null ||
     typeof value !== "object" ||
     Array.isArray(value)
   ) {
@@ -48,17 +77,14 @@ function objectValue(
 }
 
 function textValue(
-  object: Data,
+  data: Data,
   key: string,
-  maxLength: number,
+  maximum: number,
   required = false,
 ): string {
-  const raw = object[key];
+  const raw = data[key];
 
-  if (
-    raw === undefined ||
-    raw === null
-  ) {
+  if (raw === undefined || raw === null) {
     if (required) {
       throw new BadRequestException(
         `${key} is required.`,
@@ -76,7 +102,7 @@ function textValue(
 
   const value = raw.trim();
 
-  if (value.length > maxLength) {
+  if (value.length > maximum) {
     throw new BadRequestException(
       `${key} is too long.`,
     );
@@ -92,12 +118,12 @@ function textValue(
 }
 
 function integerValue(
-  object: Data,
+  data: Data,
   key: string,
   minimum: number,
   maximum: number,
 ): number {
-  const value = object[key];
+  const value = data[key];
 
   if (
     typeof value !== "number" ||
@@ -149,28 +175,26 @@ function nowInParis(): {
       hourCycle: "h23",
     })
       .formatToParts(new Date())
-      .map((part) => [part.type, part.value]),
+      .map((part) => [
+        part.type,
+        part.value,
+      ]),
   );
 
   return {
-    date: `${parts.year}-${parts.month}-${parts.day}`,
+    date:
+      `${parts.year}-${parts.month}-${parts.day}`,
     time: `${parts.hour}:${parts.minute}`,
   };
 }
 
-// ==========================================
-// JOURNEY VALIDATION
-// ==========================================
-
 function parseJourney(
   value: unknown,
-  returnJourney: boolean,
+  isReturn: boolean,
 ): Journey {
   const input = objectValue(
     value,
-    returnJourney
-      ? "returnJourney"
-      : "outbound",
+    isReturn ? "returnJourney" : "outbound",
   );
 
   const date = textValue(
@@ -189,7 +213,7 @@ function parseJourney(
 
   if (!validDate(date) || !validTime(time)) {
     throw new BadRequestException(
-      "Please provide a valid journey date and time.",
+      "Please enter a valid journey date and time.",
     );
   }
 
@@ -220,7 +244,7 @@ function parseJourney(
     ),
   };
 
-  if (returnJourney) {
+  if (isReturn) {
     const departureDate = textValue(
       input,
       "flightDepartureDate",
@@ -240,19 +264,19 @@ function parseJourney(
         !validTime(departureTime))
     ) {
       throw new BadRequestException(
-        "Invalid departure flight or train details.",
+        "Invalid return departure details.",
       );
     }
 
     if (departureTime && !departureDate) {
       throw new BadRequestException(
-        "Please enter the departure date with its time.",
+        "Please enter a departure date with its time.",
       );
     }
 
     if (departureDate && departureDate < date) {
       throw new BadRequestException(
-        "Flight departure cannot precede return pickup.",
+        "The departure date cannot be before the return pickup date.",
       );
     }
 
@@ -262,7 +286,7 @@ function parseJourney(
       departureTime <= time
     ) {
       throw new BadRequestException(
-        "Flight departure must be after return pickup.",
+        "The flight departure must be after the return pickup.",
       );
     }
 
@@ -273,15 +297,36 @@ function parseJourney(
   return journey;
 }
 
+// Prevent multiline user input from
+// masquerading as another email field.
+function emailField(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+function euros(cents: number): string {
+  return new Intl.NumberFormat("en-IE", {
+    style: "currency",
+    currency: "EUR",
+  }).format(cents / 100);
+}
+
 // ==========================================
-// DATABASE SERVICE
+// PUBLIC RESERVATIONS SERVICE
 // ==========================================
 
 @Injectable()
 export class PublicReservationsService {
+  private readonly logger = new Logger(
+    PublicReservationsService.name,
+  );
+
   constructor(
     private readonly prisma: PrismaService,
   ) {}
+
+  // ========================================
+  // SAVE CUSTOMER RESERVATION
+  // ========================================
 
   async create(payload: unknown) {
     const input = objectValue(
@@ -289,7 +334,7 @@ export class PublicReservationsService {
       "Reservation",
     );
 
-    // Hidden form field used to reject basic bots.
+    // Basic spam honeypot
     const website = textValue(
       input,
       "website",
@@ -302,10 +347,7 @@ export class PublicReservationsService {
       );
     }
 
-    // -------------------------------
-    // ROUTE AND TRIP TYPE
-    // -------------------------------
-
+    // ROUTE
     const pickup = textValue(
       input,
       "pickup",
@@ -338,10 +380,7 @@ export class PublicReservationsService {
       );
     }
 
-    // -------------------------------
     // PASSENGERS
-    // -------------------------------
-
     const adults = integerValue(
       input,
       "adults",
@@ -363,36 +402,30 @@ export class PublicReservationsService {
       24,
     );
 
-    const passengerCount =
+    const totalPassengers =
       adults + children + infants;
 
-    if (passengerCount > 24) {
+    if (totalPassengers > 24) {
       throw new BadRequestException(
-        "Maximum 24 passengers per reservation.",
+        "Maximum 24 passengers per booking.",
       );
     }
 
-    // -------------------------------
-    // SERVER-SIDE OFFICIAL FARE
-    // -------------------------------
-
+    // OFFICIAL SERVER-SIDE PRICE
     const fareCents = getFareCents(
       pickup,
       dropoff,
-      passengerCount,
+      totalPassengers,
       tripType,
     );
 
     if (fareCents === null) {
       throw new BadRequestException(
-        "No published fare for this transfer.",
+        "No published fare for this route.",
       );
     }
 
-    // -------------------------------
-    // CUSTOMER DETAILS
-    // -------------------------------
-
+    // CUSTOMER
     const contact = objectValue(
       input.contact,
       "contact",
@@ -445,10 +478,7 @@ export class PublicReservationsService {
       );
     }
 
-    // -------------------------------
     // JOURNEY DETAILS
-    // -------------------------------
-
     const outbound = parseJourney(
       input.outbound,
       false,
@@ -462,17 +492,17 @@ export class PublicReservationsService {
           )
         : null;
 
-    const parisNow = nowInParis();
+    const currentParis = nowInParis();
 
     if (
-      outbound.date < parisNow.date ||
+      outbound.date < currentParis.date ||
       (
-        outbound.date === parisNow.date &&
-        outbound.time <= parisNow.time
+        outbound.date === currentParis.date &&
+        outbound.time <= currentParis.time
       )
     ) {
       throw new BadRequestException(
-        "Please select a future journey date and time in France.",
+        "Please choose a future travel date and time in France.",
       );
     }
 
@@ -491,25 +521,17 @@ export class PublicReservationsService {
       );
     }
 
-    // -------------------------------
-    // GENERATE REFERENCE
-    // -------------------------------
-
+    // UNIQUE BOOKING REFERENCE
     const reference =
       `VT-${randomBytes(8)
         .toString("hex")
         .toUpperCase()}`;
 
-    // -------------------------------
-    // SAVE TO POSTGRESQL
-    // -------------------------------
-
+    // SAVE BEFORE SENDING EMAIL
     const reservation =
       await this.prisma.publicReservationRequest.create({
         data: {
           reference,
-
-          // PENDING is the database default.
 
           customerName,
           customerEmail,
@@ -527,20 +549,318 @@ export class PublicReservationsService {
           fareCents,
           currency: "EUR",
 
-          outboundJourney: outbound,
+          outboundJourney: { ...outbound },
 
           ...(returnTrip
-            ? { returnJourney: returnTrip }
+            ? {
+                returnJourney: {
+                  ...returnTrip,
+                },
+              }
             : {}),
         },
       });
 
-    // Only return success once Prisma succeeds.
+    // ======================================
+    // EMAIL THE COMPANY
+    // ======================================
+
+    const emailAccepted =
+      await this.sendCompanyNotification({
+        reference: reservation.reference,
+        customerName,
+        customerEmail,
+        customerPhone,
+        comments,
+        pickup,
+        dropoff,
+        tripType,
+        adults,
+        children,
+        infants,
+        fareCents,
+        outbound,
+        returnTrip,
+      });
+
+    // The reservation is saved regardless
+    // of whether the email provider accepts
+    // the notification.
     return {
       status: "REQUEST_RECEIVED",
       reference: reservation.reference,
       fareCents: reservation.fareCents,
       currency: reservation.currency,
+      companyEmailAccepted: emailAccepted,
     };
+  }
+
+  // ========================================
+  // NOTIFY COMPANY BY EMAIL
+  // ========================================
+
+  private async sendCompanyNotification(
+    details: NotificationDetails,
+  ): Promise<boolean> {
+    const apiKey = process.env.RESEND_API_KEY;
+
+    const sender =
+      process.env.RESEND_FROM_EMAIL;
+
+    const recipient =
+      process.env.RESERVATIONS_TO_EMAIL ||
+      "vstransferparis@gmail.com";
+
+    if (!apiKey || !sender) {
+      this.logger.warn(
+        `Email provider not configured. ` +
+        `Reservation ${details.reference} was saved.`,
+      );
+
+      return false;
+    }
+
+    const outbound = details.outbound;
+    const returnTrip = details.returnTrip;
+
+    const lines = [
+      "NEW VSTRANSFER RESERVATION REQUEST",
+      "================================",
+      "",
+      `Reference: ${details.reference}`,
+      "Status: PENDING - NOT CONFIRMED",
+      "",
+      "CUSTOMER DETAILS",
+      "----------------",
+      `Name: ${emailField(details.customerName)}`,
+      `Email: ${details.customerEmail}`,
+      `Mobile / WhatsApp: ${details.customerPhone}`,
+      `Comments: ${emailField(details.comments) || "None"}`,
+      "",
+      "TRANSFER INFORMATION",
+      "--------------------",
+      `Pickup area: ${details.pickup}`,
+      `Destination area: ${details.dropoff}`,
+      `Journey: ${
+        details.tripType === "bothWays"
+          ? "BOTH WAYS"
+          : "ONE WAY"
+      }`,
+      `Adults: ${details.adults}`,
+      `Children: ${details.children}`,
+      `Infants: ${details.infants}`,
+      `Total passengers: ${
+        details.adults +
+        details.children +
+        details.infants
+      }`,
+      `Official transfer fare: ${
+        euros(details.fareCents)
+      }`,
+      "",
+      "ARRIVAL / OUTBOUND DETAILS",
+      "--------------------------",
+      `Date: ${outbound.date}`,
+      `Time (France): ${outbound.time}`,
+      `Flight / Train Number: ${
+        emailField(outbound.transportNumber) ||
+        "Not provided"
+      }`,
+      `Coming From: ${
+        emailField(outbound.transportFrom) ||
+        "Not provided"
+      }`,
+      `Pickup location details: ${
+        emailField(outbound.pickupDetails)
+      }`,
+      `Destination details: ${
+        emailField(outbound.dropoffDetails)
+      }`,
+    ];
+
+    if (returnTrip) {
+      lines.push(
+        "",
+        "DEPARTURE / RETURN DETAILS",
+        "--------------------------",
+        `Return pickup date: ${returnTrip.date}`,
+        `Return pickup time (France): ${returnTrip.time}`,
+        `Departure Flight / Train: ${
+          emailField(returnTrip.transportNumber) ||
+          "Not provided"
+        }`,
+        `Travelling To: ${
+          emailField(returnTrip.transportFrom) ||
+          "Not provided"
+        }`,
+        `Flight / Train departure date: ${
+          returnTrip.flightDepartureDate ||
+          "Not provided"
+        }`,
+        `Flight / Train departure time: ${
+          returnTrip.flightDepartureTime ||
+          "Not provided"
+        }`,
+        `Return pickup details: ${
+          emailField(returnTrip.pickupDetails)
+        }`,
+        `Return drop-off details: ${
+          emailField(returnTrip.dropoffDetails)
+        }`,
+      );
+    }
+
+    lines.push(
+      "",
+      "NEXT ACTION",
+      "-----------",
+      "A company worker should review this request.",
+      "Reply to this email to contact the customer.",
+      "Confirm the reservation only after checking availability.",
+      "",
+      "No online payment has been collected.",
+    );
+
+    try {
+      const response = await fetch(
+        "https://api.resend.com/emails",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key":
+              `vstransfer-${details.reference}`,
+          },
+
+          body: JSON.stringify({
+            from: sender,
+            to: [recipient],
+
+            reply_to: details.customerEmail,
+
+            subject:
+              `New VsTransfer Booking - ${details.reference}`,
+
+            text: lines.join("\n"),
+          }),
+
+          signal: AbortSignal.timeout(12000),
+        },
+      );
+
+      if (!response.ok) {
+        this.logger.warn(
+          `Email provider rejected notification ` +
+          `for ${details.reference}. ` +
+          `HTTP ${response.status}`,
+        );
+
+        return false;
+      }
+
+      this.logger.log(
+        `Email provider accepted notification ` +
+        `for ${details.reference}`,
+      );
+
+      return true;
+    } catch {
+      this.logger.warn(
+        `Email request failed for ${
+          details.reference
+        }. Reservation remains saved.`,
+      );
+
+      return false;
+    }
+  }
+
+  // ========================================
+  // ADMIN - LIST ALL RESERVATIONS
+  // ========================================
+
+  async listForAdmin() {
+    return this.prisma.publicReservationRequest.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      take: 100,
+
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+
+        customerName: true,
+        customerEmail: true,
+        customerPhone: true,
+        comments: true,
+
+        pickupCode: true,
+        dropoffCode: true,
+        tripType: true,
+
+        adults: true,
+        children: true,
+        infants: true,
+
+        fareCents: true,
+        currency: true,
+
+        outboundJourney: true,
+        returnJourney: true,
+
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  // ========================================
+  // ADMIN - CHANGE RESERVATION STATUS
+  // ========================================
+
+  async updateAdminStatus(
+    reference: string,
+    status: ReservationStatus,
+  ) {
+    if (!/^VT-[A-F0-9]{16}$/.test(reference)) {
+      throw new BadRequestException(
+        "Invalid reservation reference.",
+      );
+    }
+
+    const existing =
+      await this.prisma.publicReservationRequest.findUnique({
+        where: {
+          reference,
+        },
+      });
+
+    if (!existing) {
+      throw new NotFoundException(
+        "Reservation not found.",
+      );
+    }
+
+    return this.prisma.publicReservationRequest.update({
+      where: {
+        reference,
+      },
+
+      data: {
+        status,
+      },
+
+      select: {
+        reference: true,
+        status: true,
+        customerName: true,
+        customerEmail: true,
+        updatedAt: true,
+      },
+    });
   }
 }
