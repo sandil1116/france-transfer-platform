@@ -2,9 +2,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import VehiclePreview from "./VehiclePreview";
 
 // ==========================================
-// VSTRANSFER - BOOKING FORM
+// VSTRANSFER - HOMEPAGE PRICE CHECKER
 // ==========================================
 
 type LocationId =
@@ -22,10 +23,6 @@ type LocationOption = {
   label: string;
   short: string;
 };
-
-// ==========================================
-// TRANSFER LOCATIONS
-// ==========================================
 
 const LOCATIONS: LocationOption[] = [
   {
@@ -79,16 +76,11 @@ const DROPOFF_ORDER: LocationId[] = [
 ];
 
 // ==========================================
-// OFFICIAL VSTRANSFER PRICING
+// OFFICIAL COMPANY FARES IN EUROS
 //
-// 1st number = 1-3 passengers
-// 2nd number = 4 passengers
-// 3rd number = 5 passengers
-// ...
-// Last number = 24 passengers
-//
-// Return fares are company-supplied totals.
-// Do not double one-way fares.
+// First value: 1-3 passengers.
+// Remaining values: 4-24 passengers.
+// Both Ways fares are complete return totals.
 // ==========================================
 
 type FareTable = {
@@ -101,86 +93,69 @@ const FARES: Record<string, FareTable> = {
     oneWay: "75 75 90 90 100 110 180 180 180 180 180 200 210 220 245 255 270 280 285 300 315 330",
     bothWays: "150 150 164 180 200 220 310 320 330 345 360 400 420 435 490 510 540 560 570 600 630 660",
   },
-
   "CDG|ORLY": {
     oneWay: "100 115 120 132 140 140 280 240 255 270 280 280 280 280 390 405 410 415 420 420 420 420",
     bothWays: "200 200 210 230 240 255 410 425 435 460 475 495 505 510 690 700 705 715 720 735 745 750",
   },
-
   "CDG|DISNEY": {
     oneWay: "70 75 82 86 90 95 155 160 165 172 176 180 185 190 255 258 262 267 270 275 280 285",
     bothWays: "140 150 164 172 180 190 310 320 330 344 352 360 370 380 510 516 524 534 540 550 560 570",
   },
-
   "CDG|LA_DEFENSE": {
     oneWay: "70 70 75 75 90 90 140 140 150 150 160 160 180 180 225 225 240 240 240 255 255 255",
     bothWays: "140 140 150 150 180 180 255 270 285 285 300 300 315 315 450 450 465 465 480 495 510 510",
   },
-
   "ORLY|PARIS": {
     oneWay: "70 70 75 75 90 100 140 150 150 150 160 160 180 200 225 225 240 240 270 270 290 300",
     bothWays: "140 140 150 150 180 200 280 280 300 300 320 320 390 400 450 450 480 480 540 540 580 600",
   },
-
   "ORLY|DISNEY": {
     oneWay: "75 79 82 90 95 100 155 160 180 180 180 190 195 200 250 255 265 275 285 250 295 300",
     bothWays: "150 158 164 180 190 200 309 320 330 338 360 380 390 400 500 510 529 550 570 579 590 600",
   },
-
   "BEAUVAIS|PARIS": {
     oneWay: "140 140 140 150 150 150 280 280 290 290 300 300 300 300 420 420 435 435 435 450 450 450",
     bothWays: "280 280 280 290 300 300 560 560 560 580 585 600 600 600 790 810 810 830 842 860 875 900",
   },
-
   "BEAUVAIS|DISNEY": {
     oneWay: "140 150 160 165 180 185 300 316 320 325 340 347 360 370 465 480 491 510 527 533 543 555",
     bothWays: "280 300 320 330 360 370 600 632 640 650 680 694 720 740 930 960 982 1020 1054 1066 1085 1110",
   },
-
   "DISNEY|CDG": {
     oneWay: "70 75 82 86 90 95 155 160 165 172 176 180 185 190 255 258 262 267 270 275 280 285",
     bothWays: "140 150 164 172 180 190 310 320 330 344 352 360 370 380 510 516 524 534 540 550 560 570",
   },
-
   "DISNEY|ORLY": {
     oneWay: "75 79 82 90 95 100 155 160 165 169 180 190 195 200 250 255 265 275 285 290 295 300",
     bothWays: "150 158 162 169 190 200 309 320 330 338 360 380 390 400 500 510 529 550 570 579 590 600",
   },
-
   "DISNEY|PARIS": {
     oneWay: "79 86 90 96 100 110 172 180 185 190 195 200 205 213 281 285 290 295 300 309 320 330",
     bothWays: "140 140 150 160 180 180 320 340 340 340 360 380 380 380 510 510 530 550 570 570 570 570",
   },
-
   "DISNEY|BEAUVAIS": {
     oneWay: "140 150 160 165 180 185 300 316 320 325 340 347 360 370 465 480 491 510 527 533 543 555",
     bothWays: "280 300 320 330 360 370 600 632 640 650 680 694 720 740 930 960 982 1020 1054 1066 1085 1110",
   },
-
   "PARIS|CDG": {
     oneWay: "75 75 90 90 100 110 180 180 180 180 180 200 210 220 245 255 270 280 285 300 315 330",
     bothWays: "150 150 164 180 200 220 310 320 330 345 360 400 420 435 490 510 540 560 570 600 630 660",
   },
-
   "PARIS|ORLY": {
     oneWay: "70 70 75 75 90 100 140 150 150 150 160 180 180 200 225 225 240 240 270 270 290 300",
     bothWays: "140 140 150 150 180 200 280 280 300 300 320 320 390 400 450 450 480 480 540 540 580 600",
   },
-
   "PARIS|DISNEY": {
     oneWay: "79 86 90 96 100 110 172 180 185 190 195 200 205 213 281 285 290 295 300 309 320 330",
     bothWays: "140 140 150 160 180 180 320 340 340 340 360 360 380 380 510 510 530 550 570 570 570 570",
   },
-
   "PARIS|BEAUVAIS": {
     oneWay: "140 140 140 150 150 150 280 280 290 290 300 300 300 300 420 420 435 435 435 450 450 450",
     bothWays: "280 280 280 290 300 300 560 560 560 585 580 600 600 600 790 810 810 830 842 860 875 900",
   },
-
   "PARIS|TRAIN_STATIONS": {
     oneWay: "55 55 60 60 75 75 110 120 120 120 130 140 150 150 180 180 195 195 210 210 225 225",
   },
-
   "ORLY|CDG": {
     oneWay: "100 115 120 132 140 140 240 240 255 270 280 280 280 280 390 405 410 415 420 420 420 420",
     bothWays: "200 200 210 230 240 255 410 425 435 460 475 495 505 510 690 700 705 715 720 735 745 750",
@@ -188,7 +163,7 @@ const FARES: Record<string, FareTable> = {
 };
 
 // ==========================================
-// PRICING HELPERS
+// PRICE AND LOCATION FUNCTIONS
 // ==========================================
 
 function getLocationName(id: LocationId): string {
@@ -222,10 +197,7 @@ function getFare(
 
   if (!rawPrices) return null;
 
-  const prices = rawPrices
-    .trim()
-    .split(/\s+/)
-    .map(Number);
+  const prices = rawPrices.trim().split(/\s+/).map(Number);
 
   const index =
     totalPassengers <= 3 ? 0 : totalPassengers - 3;
@@ -245,7 +217,7 @@ function formatEUR(price: number): string {
 }
 
 // ==========================================
-// MAIN BOOKING COMPONENT
+// MAIN COMPONENT
 // ==========================================
 
 export default function BookingForm() {
@@ -277,22 +249,20 @@ export default function BookingForm() {
     tripType
   );
 
-  // Clear the previous result when a selection changes.
   function resetFare() {
     setShowFare(false);
     setError("");
   }
 
-  // Validate and display the price.
   function checkPrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setShowFare(false);
     setError("");
+    setShowFare(false);
 
     if (pickup === dropoff) {
       setError(
-        "Pickup and drop-off locations must be different."
+        "Pickup and destination must be different."
       );
       return;
     }
@@ -307,8 +277,6 @@ export default function BookingForm() {
     setShowFare(true);
   }
 
-  // Booking details are passed to the next page.
-  // The booking page must recalculate the fare.
   const bookingParams = new URLSearchParams({
     pickup,
     dropoff,
@@ -322,7 +290,7 @@ export default function BookingForm() {
 
   return (
     <div className="booking-card">
-      {/* HEADER */}
+      {/* HEADING */}
       <div className="section-heading">
         <p className="eyebrow">
           PLAN YOUR JOURNEY
@@ -362,11 +330,13 @@ export default function BookingForm() {
         </button>
       </div>
 
-      {/* ROUTE AND PASSENGERS */}
-      <form className="booking-form" onSubmit={checkPrice}>
+      {/* TRANSFER PRICE FORM */}
+      <form
+        className="booking-form"
+        onSubmit={checkPrice}
+      >
         <label>
           Pick-up From
-
           <select
             value={pickup}
             onChange={(event) => {
@@ -384,7 +354,6 @@ export default function BookingForm() {
 
         <label>
           Drop To
-
           <select
             value={dropoff}
             onChange={(event) => {
@@ -400,16 +369,15 @@ export default function BookingForm() {
           </select>
         </label>
 
+        {/* PASSENGERS */}
         <div className="passenger-section">
           <p className="passenger-section-title">
             Passengers
           </p>
 
           <div className="passenger-selectors">
-            {/* ADULTS */}
             <label className="passenger-field">
               Adult(s)
-
               <select
                 value={adults}
                 onChange={(event) => {
@@ -428,10 +396,8 @@ export default function BookingForm() {
               </select>
             </label>
 
-            {/* CHILDREN */}
             <label className="passenger-field">
               Children
-
               <select
                 value={children}
                 onChange={(event) => {
@@ -450,10 +416,8 @@ export default function BookingForm() {
               </select>
             </label>
 
-            {/* INFANTS */}
             <label className="passenger-field">
               Infant(s)
-
               <select
                 value={infants}
                 onChange={(event) => {
@@ -472,9 +436,23 @@ export default function BookingForm() {
               </select>
             </label>
           </div>
-          
+
+          <p
+            className={
+              validPassengers
+                ? "passenger-total"
+                : "passenger-total passenger-total-error"
+            }
+            aria-live="polite"
+          >
+            Total Passengers: {totalPassengers} / 24
+          </p>
+
           {!validPassengers && (
-            <p className="passenger-total-error" role="alert">
+            <p
+              className="passenger-total-error"
+              role="alert"
+            >
               Maximum 24 passengers per booking.
             </p>
           )}
@@ -486,23 +464,31 @@ export default function BookingForm() {
           )}
         </div>
 
-        <button type="submit" className="search-button">
+        {/* VEHICLE UPDATES IMMEDIATELY */}
+        <VehiclePreview passengers={totalPassengers} />
+
+        <button
+          type="submit"
+          className="search-button"
+        >
           Check Transfer Price
         </button>
       </form>
 
-      {/* ERROR MESSAGE */}
+      {/* ERROR */}
       {error && (
-        <div className="quote-error" role="alert">
+        <div
+          className="quote-error"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
-      {/* COMPACT PRICE RESULT */}
+      {/* COMPACT PRICE AND BOOK NOW */}
       {showFare && (
         <div
           className="live-quote compact-fare"
-          role="status"
           aria-live="polite"
         >
           {fare !== null ? (
@@ -552,7 +538,7 @@ export default function BookingForm() {
                 href={bookingUrl}
                 className="vs-book-now"
               >
-                Book Now
+                Book Now &rarr;
               </a>
             </>
           ) : (
@@ -570,7 +556,7 @@ export default function BookingForm() {
                 className="vs-book-now"
                 href="/#contact"
               >
-                Contact VsTransfer
+                Contact VsTransfer &rarr;
               </a>
             </>
           )}
