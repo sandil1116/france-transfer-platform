@@ -472,18 +472,7 @@ export default function BookingForm() {
               </select>
             </label>
           </div>
-
-          <p
-            className={
-              validPassengers
-                ? "passenger-total"
-                : "passenger-total passenger-total-error"
-            }
-            aria-live="polite"
-          >
-            Total Passengers: {totalPassengers} / 24
-          </p>
-
+          
           {!validPassengers && (
             <p className="passenger-total-error" role="alert">
               Maximum 24 passengers per booking.
@@ -563,7 +552,7 @@ export default function BookingForm() {
                 href={bookingUrl}
                 className="vs-book-now"
               >
-                Book Now &rarr;
+                Book Now
               </a>
             </>
           ) : (
@@ -581,7 +570,7 @@ export default function BookingForm() {
                 className="vs-book-now"
                 href="/#contact"
               >
-                Contact VsTransfer &rarr;
+                Contact VsTransfer
               </a>
             </>
           )}

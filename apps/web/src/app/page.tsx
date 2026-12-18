@@ -206,21 +206,12 @@ export default function Home() {
             chauffeurs and comfortable journeys
             across Paris and France.
           </p>
-
-          <div
-            className="hero-highlights"
-            aria-label="Our transfer services"
-          >
-            <span>Paris Airports</span>
-            <span>Disneyland Paris</span>
-            <span>Private Transfers</span>
-          </div>
-
+          
           <a
             className="hero-mobile-cta"
             href="#booking"
           >
-            Check Transfer Prices &darr;
+            Check Transfer Prices
           </a>
         </div>
 
@@ -276,7 +267,7 @@ export default function Home() {
                 href="#booking"
                 className="service-link"
               >
-                Check Transfer Prices &rarr;
+                Check Transfer Prices
               </a>
             </div>
           </article>
@@ -302,7 +293,7 @@ export default function Home() {
                 href="#contact"
                 className="service-link"
               >
-                Enquire About This Service &rarr;
+                Enquire About This Service
               </a>
             </div>
           </article>
@@ -328,7 +319,7 @@ export default function Home() {
                 href="#contact"
                 className="service-link"
               >
-                Enquire About This Service &rarr;
+                Enquire About This Service
               </a>
             </div>
           </article>
@@ -396,7 +387,7 @@ export default function Home() {
                   href="#booking"
                   className="route-link"
                 >
-                  Check Transfer Price &rarr;
+                  Check Transfer Price
                 </a>
               </div>
             </article>
@@ -510,7 +501,7 @@ export default function Home() {
               className="primary-button"
               href={`mailto:${companyEmail}?subject=VsTransfer%20Enquiry`}
             >
-              Send Us an Email &rarr;
+              Send Us an Email
             </a>
           </div>
 
@@ -655,7 +646,7 @@ export default function Home() {
               href="#contact"
               className="vs-footer-contact-link"
             >
-              Contact Information &rarr;
+              Contact Information
             </a>
           </div>
         </div>
@@ -672,7 +663,7 @@ export default function Home() {
           </p>
 
           <a href="#home">
-            Back to Top &uarr;
+            Back to Top
           </a>
         </div>
       </footer>

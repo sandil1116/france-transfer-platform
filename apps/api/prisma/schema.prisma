@@ -259,3 +259,60 @@ model Quote {
 
   @@index([expiresAt])
 }
+
+
+
+/*
+  VSTRANSFER PUBLIC RESERVATION REQUESTS
+
+  Customer submits a booking request without
+  creating an account or paying online.
+
+  Staff review the request before confirming.
+*/
+
+enum PublicReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model PublicReservationRequest {
+  id          String                  @id @default(cuid())
+  reference   String                  @unique
+  status      PublicReservationStatus @default(PENDING)
+
+  // Customer details
+  customerName  String
+  customerEmail String
+  customerPhone String
+  comments      String? @db.Text
+
+  // Transfer details
+  pickupCode  String
+  dropoffCode String
+  tripType    String
+
+  // Passenger breakdown
+  adults   Int
+  children Int
+  infants  Int
+
+  // Official fare in euro cents
+  // Example: EUR 86.00 = 8600
+  fareCents Int
+  currency  String @default("EUR")
+
+  // Journey information
+  // Contains dates, times, flight/train
+  // numbers, pickup and drop-off addresses.
+  outboundJourney Json
+  returnJourney   Json?
+
+  // Tracking
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([customerEmail])
+}
