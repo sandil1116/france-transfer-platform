@@ -5,11 +5,22 @@ import { PrismaModule } from "../prisma/prisma.module";
 
 import { PublicReservationsController } from "./public-reservations.controller";
 
+import { PublicReservationsAdminController } from "./public-reservations.admin.controller";
+
 import { PublicReservationsService } from "./public-reservations.service";
 
 @Module({
-  imports: [PrismaModule],
-  controllers: [PublicReservationsController],
-  providers: [PublicReservationsService],
+  imports: [
+    PrismaModule,
+  ],
+
+  controllers: [
+    PublicReservationsController,
+    PublicReservationsAdminController,
+  ],
+
+  providers: [
+    PublicReservationsService,
+  ],
 })
 export class PublicReservationsModule {}

@@ -3,95 +3,231 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
-  Headers,
+  NotFoundException,
   Param,
   Patch,
-  ServiceUnavailableException,
-  UnauthorizedException,
+  UseGuards,
 } from "@nestjs/common";
 
-import { timingSafeEqual } from "node:crypto";
+import {
+  AuthGuard,
+  Roles,
+  Session,
+  type UserSession,
+} from "@thallesp/nestjs-better-auth";
 
-import { PublicReservationsService } from "./public-reservations.service";
+import { PrismaService } from "../prisma/prisma.service";
+
+type ReservationStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "CANCELLED";
 
 @Controller("public-reservations/admin")
+@UseGuards(AuthGuard)
+@Roles(["ADMIN"])
 export class PublicReservationsAdminController {
   constructor(
-    private readonly reservations: PublicReservationsService,
+    private readonly prisma: PrismaService,
   ) {}
 
-  // Verify a separate admin secret.
-  // This secret must NEVER be sent by the browser.
-  private authorize(secret?: string): void {
-    const expected = process.env.RESERVATION_ADMIN_SECRET;
+  // Recheck the database, not just the
+  // role stored in the authentication session.
+  private async verifyAdmin(session: UserSession) {
+    const userId = session?.user?.id;
 
-    if (
-      !expected ||
-      Buffer.byteLength(expected) < 32
-    ) {
-      throw new ServiceUnavailableException(
-        "Admin access is not configured.",
+    if (!userId) {
+      throw new ForbiddenException(
+        "Admin session required.",
       );
     }
 
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+      },
+    });
+
     if (
-      typeof secret !== "string" ||
-      Buffer.byteLength(secret) !== Buffer.byteLength(expected) ||
-      !timingSafeEqual(
-        Buffer.from(secret),
-        Buffer.from(expected),
-      )
+      !user ||
+      user.role !== "ADMIN" ||
+      !user.isActive
     ) {
-      throw new UnauthorizedException(
-        "Unauthorized admin request.",
+      throw new ForbiddenException(
+        "This account is not authorized.",
       );
     }
+
+    return user;
   }
 
+  // ==========================================
+  // GET /public-reservations/admin/me
+  //
+  // Checks whether a staff member is
+  // signed in with an active ADMIN account.
+  // ==========================================
+
+  @Get("me")
+  async me(
+    @Session() session: UserSession,
+  ) {
+    const user = await this.verifyAdmin(session);
+
+    return {
+      authenticated: true,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    };
+  }
+
+  // ==========================================
   // GET /public-reservations/admin
-  // List the latest 100 reservation requests.
+  //
+  // Retrieves latest 100 requests.
+  // ==========================================
+
   @Get()
   async list(
-    @Headers("x-vstransfer-admin-secret")
-    secret?: string,
+    @Session() session: UserSession,
   ) {
-    this.authorize(secret);
+    await this.verifyAdmin(session);
 
-    return this.reservations.listForAdmin();
+    const reservations =
+      await this.prisma.publicReservationRequest.findMany({
+        orderBy: {
+          createdAt: "desc",
+        },
+
+        take: 100,
+
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+
+          customerName: true,
+          customerEmail: true,
+          customerPhone: true,
+          comments: true,
+
+          pickupCode: true,
+          dropoffCode: true,
+          tripType: true,
+
+          adults: true,
+          children: true,
+          infants: true,
+
+          fareCents: true,
+          currency: true,
+
+          outboundJourney: true,
+          returnJourney: true,
+
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+    return {
+      reservations,
+      limit: 100,
+    };
   }
 
+  // ==========================================
   // PATCH /public-reservations/admin/:reference/status
-  // Update the reservation status.
+  //
+  // Staff confirm or cancel a request.
+  // ==========================================
+
   @Patch(":reference/status")
   async updateStatus(
     @Param("reference") reference: string,
     @Body() body: unknown,
-    @Headers("x-vstransfer-admin-secret")
-    secret?: string,
+    @Session() session: UserSession,
   ) {
-    this.authorize(secret);
-
-    const value =
-      body &&
-      typeof body === "object" &&
-      !Array.isArray(body)
-        ? (body as { status?: unknown }).status
-        : undefined;
+    await this.verifyAdmin(session);
 
     if (
-      value !== "PENDING" &&
-      value !== "CONFIRMED" &&
-      value !== "CANCELLED"
+      !/^VT-[A-F0-9]{16}$/.test(reference)
     ) {
       throw new BadRequestException(
-        "Status must be PENDING, CONFIRMED or CANCELLED.",
+        "Invalid reservation reference.",
       );
     }
 
-    return this.reservations.updateAdminStatus(
-      reference,
-      value,
-    );
+    const input =
+      body !== null &&
+      typeof body === "object" &&
+      !Array.isArray(body)
+        ? body as Record<string, unknown>
+        : {};
+
+    const status = input.status;
+
+    if (
+      status !== "PENDING" &&
+      status !== "CONFIRMED" &&
+      status !== "CANCELLED"
+    ) {
+      throw new BadRequestException(
+        "Invalid reservation status.",
+      );
+    }
+
+    const newStatus: ReservationStatus = status;
+
+    const existing =
+      await this.prisma.publicReservationRequest.findUnique({
+        where: {
+          reference,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+    if (!existing) {
+      throw new NotFoundException(
+        "Reservation not found.",
+      );
+    }
+
+    const updated =
+      await this.prisma.publicReservationRequest.update({
+        where: {
+          reference,
+        },
+
+        data: {
+          status: newStatus,
+        },
+
+        select: {
+          reference: true,
+          status: true,
+          updatedAt: true,
+        },
+      });
+
+    return {
+      success: true,
+      reservation: updated,
+    };
   }
 }
