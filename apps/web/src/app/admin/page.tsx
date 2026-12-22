@@ -1,50 +1,48 @@
 
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./admin.module.css";
+
+// ==========================================
+// TYPES
+// ==========================================
 
 type ReservationStatus =
   | "PENDING"
   | "CONFIRMED"
   | "CANCELLED";
 
-type StatusFilter =
-  | "ALL"
-  | ReservationStatus;
+type StatusFilter = "ALL" | ReservationStatus;
 
 type Reservation = {
   id: string;
   reference: string;
   status: ReservationStatus;
-
   customerName: string;
   customerEmail: string;
   customerPhone: string;
   comments: string | null;
-
   pickupCode: string;
   dropoffCode: string;
   tripType: string;
-
   adults: number;
   children: number;
   infants: number;
-
   fareCents: number;
   currency: string;
-
   outboundJourney: unknown;
   returnJourney: unknown;
-
   createdAt: string;
   updatedAt: string;
+};
+
+type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
 };
 
 type Journey = {
@@ -58,13 +56,6 @@ type Journey = {
   flightDepartureTime: string;
 };
 
-type AdminUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-};
-
 const LOCATION_NAMES: Record<string, string> = {
   CDG: "Charles de Gaulle Airport",
   ORLY: "Orly Airport",
@@ -74,21 +65,35 @@ const LOCATION_NAMES: Record<string, string> = {
   LA_DEFENSE: "La Défense",
 };
 
-function locationName(code: string) {
+// ==========================================
+// HELPERS
+// ==========================================
+
+function isObject(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  );
+}
+
+function locationName(code: string): string {
   return LOCATION_NAMES[code] ?? code;
 }
 
 function money(
   cents: number,
   currency: string,
-) {
+): string {
   return new Intl.NumberFormat("en-IE", {
     style: "currency",
-    currency,
+    currency: currency || "EUR",
   }).format(cents / 100);
 }
 
-function dateTime(value: string) {
+function dateTime(value: string): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
@@ -103,18 +108,12 @@ function dateTime(value: string) {
 }
 
 function journeyData(value: unknown): Journey {
-  const data =
-    value &&
-    typeof value === "object" &&
-    !Array.isArray(value)
-      ? value as Record<string, unknown>
-      : {};
+  const data = isObject(value) ? value : {};
 
-  function get(key: string): string {
-    return typeof data[key] === "string"
-      ? data[key]
+  const get = (key: string): string =>
+    typeof data[key] === "string"
+      ? (data[key] as string)
       : "";
-  }
 
   return {
     date: get("date"),
@@ -128,8 +127,8 @@ function journeyData(value: unknown): Journey {
   };
 }
 
-function display(value: string) {
-  return value || "Not provided";
+function display(value: string): string {
+  return value.trim() || "Not provided";
 }
 
 function StatusBadge({
@@ -137,7 +136,7 @@ function StatusBadge({
 }: {
   status: ReservationStatus;
 }) {
-  const className =
+  const colorClass =
     status === "PENDING"
       ? styles.pending
       : status === "CONFIRMED"
@@ -146,12 +145,16 @@ function StatusBadge({
 
   return (
     <span
-      className={`${styles.statusBadge} ${className}`}
+      className={`${styles.statusBadge} ${colorClass}`}
     >
       {status}
     </span>
   );
 }
+
+// ==========================================
+// JOURNEY DETAILS
+// ==========================================
 
 function JourneyDetails({
   label,
@@ -186,9 +189,7 @@ function JourneyDetails({
 
         <div>
           <dt>
-            {isReturn
-              ? "Departing To"
-              : "Coming From"}
+            {isReturn ? "Departing To" : "Coming From"}
           </dt>
           <dd>{display(journey.transportFrom)}</dd>
         </div>
@@ -206,20 +207,16 @@ function JourneyDetails({
         {isReturn && (
           <>
             <div>
-              <dt>Flight Departure Date</dt>
+              <dt>Flight / Train Departure Date</dt>
               <dd>
-                {display(
-                  journey.flightDepartureDate,
-                )}
+                {display(journey.flightDepartureDate)}
               </dd>
             </div>
 
             <div>
-              <dt>Flight Departure Time</dt>
+              <dt>Flight / Train Departure Time</dt>
               <dd>
-                {display(
-                  journey.flightDepartureTime,
-                )}
+                {display(journey.flightDepartureTime)}
               </dd>
             </div>
           </>
@@ -228,6 +225,10 @@ function JourneyDetails({
     </div>
   );
 }
+
+// ==========================================
+// ADMIN DASHBOARD
+// ==========================================
 
 export default function AdminPage() {
   const router = useRouter();
@@ -239,7 +240,6 @@ export default function AdminPage() {
     useState<Reservation[]>([]);
 
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -254,14 +254,14 @@ export default function AdminPage() {
   const [loggingOut, setLoggingOut] =
     useState(false);
 
-  // ==========================================
-  // VERIFY ADMIN SESSION AND LOAD RESERVATIONS
-  // ==========================================
+  // ========================================
+  // VERIFY SESSION AND LOAD RESERVATIONS
+  // ========================================
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
 
-    async function load() {
+    async function loadDashboard() {
       try {
         const sessionResponse = await fetch(
           "/api/admin/session",
@@ -271,26 +271,34 @@ export default function AdminPage() {
           },
         );
 
-        if (!sessionResponse.ok) {
-          if (
-            sessionResponse.status === 401 ||
-            sessionResponse.status === 403
-          ) {
-            router.replace("/admin/login");
-            return;
-          }
+        if (
+          sessionResponse.status === 401 ||
+          sessionResponse.status === 403
+        ) {
+          router.replace("/admin/login");
+          return;
+        }
 
+        if (!sessionResponse.ok) {
           throw new Error(
-            "Unable to verify admin session.",
+            "Unable to verify your admin session.",
           );
         }
 
-        const sessionData =
+        const sessionData: unknown =
           await sessionResponse.json();
 
-        if (cancelled) return;
+        if (
+          !isObject(sessionData) ||
+          !isObject(sessionData.user)
+        ) {
+          throw new Error(
+            "Invalid admin session response.",
+          );
+        }
 
-        setAdmin(sessionData.user);
+        const user =
+          sessionData.user as AdminUser;
 
         const bookingsResponse = await fetch(
           "/api/admin/reservations",
@@ -300,24 +308,42 @@ export default function AdminPage() {
           },
         );
 
+        if (
+          bookingsResponse.status === 401 ||
+          bookingsResponse.status === 403
+        ) {
+          router.replace("/admin/login");
+          return;
+        }
+
         if (!bookingsResponse.ok) {
           throw new Error(
             "Unable to load reservations.",
           );
         }
 
-        const bookingData =
+        const bookingData: unknown =
           await bookingsResponse.json();
 
-        if (!cancelled) {
-          setReservations(
-            Array.isArray(bookingData.reservations)
-              ? bookingData.reservations
-              : [],
+        if (!isObject(bookingData)) {
+          throw new Error(
+            "Invalid reservation response.",
           );
         }
+
+        const items = Array.isArray(
+          bookingData.reservations,
+        )
+          ? (bookingData.reservations as Reservation[])
+          : [];
+
+        if (active) {
+          setAdmin(user);
+          setReservations(items);
+          setError("");
+        }
       } catch (err) {
-        if (!cancelled) {
+        if (active) {
           setError(
             err instanceof Error
               ? err.message
@@ -325,22 +351,22 @@ export default function AdminPage() {
           );
         }
       } finally {
-        if (!cancelled) {
+        if (active) {
           setLoading(false);
         }
       }
     }
 
-    void load();
+    void loadDashboard();
 
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, [router]);
 
-  // ==========================================
-  // FILTER RESERVATIONS
-  // ==========================================
+  // ========================================
+  // FILTER AND COUNTS
+  // ========================================
 
   const visibleReservations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -371,36 +397,33 @@ export default function AdminPage() {
   }, [reservations, search, filter]);
 
   const pendingCount = reservations.filter(
-    (reservation) =>
-      reservation.status === "PENDING",
+    (item) => item.status === "PENDING",
   ).length;
 
   const confirmedCount = reservations.filter(
-    (reservation) =>
-      reservation.status === "CONFIRMED",
+    (item) => item.status === "CONFIRMED",
   ).length;
 
   const cancelledCount = reservations.filter(
-    (reservation) =>
-      reservation.status === "CANCELLED",
+    (item) => item.status === "CANCELLED",
   ).length;
 
-  // ==========================================
-  // UPDATE BOOKING STATUS
-  // ==========================================
+  // ========================================
+  // UPDATE RESERVATION STATUS
+  // ========================================
 
   async function changeStatus(
     reference: string,
     status: ReservationStatus,
   ) {
-    const confirmation =
+    const message =
       status === "CONFIRMED"
-        ? "Mark this reservation as CONFIRMED? Make sure the company has accepted the booking."
+        ? "Confirm this reservation? Make sure VsTransfer has accepted the booking."
         : status === "CANCELLED"
-          ? "Mark this reservation as CANCELLED?"
+          ? "Cancel this reservation?"
           : "Move this reservation back to PENDING?";
 
-    if (!window.confirm(confirmation)) {
+    if (!window.confirm(message)) {
       return;
     }
 
@@ -423,22 +446,35 @@ export default function AdminPage() {
         },
       );
 
-      const result = await response.json();
+      const result: unknown =
+        await response.json().catch(() => null);
+
+      if (
+        response.status === 401 ||
+        response.status === 403
+      ) {
+        router.replace("/admin/login");
+        return;
+      }
 
       if (!response.ok) {
-        if (
-          response.status === 401 ||
-          response.status === 403
-        ) {
-          router.replace("/admin/login");
-          return;
-        }
-
-        throw new Error(
+        const errorMessage =
+          isObject(result) &&
           typeof result.error === "string"
             ? result.error
-            : "Unable to update reservation.",
-        );
+            : "Unable to update the reservation.";
+
+        throw new Error(errorMessage);
+      }
+
+      let updatedAt: string | undefined;
+
+      if (
+        isObject(result) &&
+        isObject(result.reservation) &&
+        typeof result.reservation.updatedAt === "string"
+      ) {
+        updatedAt = result.reservation.updatedAt;
       }
 
       setReservations((previous) =>
@@ -448,8 +484,7 @@ export default function AdminPage() {
                 ...reservation,
                 status,
                 updatedAt:
-                  result.reservation?.updatedAt ??
-                  reservation.updatedAt,
+                  updatedAt ?? reservation.updatedAt,
               }
             : reservation,
         ),
@@ -462,16 +497,16 @@ export default function AdminPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to update status.",
+          : "Failed to update the reservation.",
       );
     } finally {
       setChanging(null);
     }
   }
 
-  // ==========================================
-  // LOG OUT
-  // ==========================================
+  // ========================================
+  // SIGN OUT
+  // ========================================
 
   async function logout() {
     setLoggingOut(true);
@@ -492,9 +527,12 @@ export default function AdminPage() {
 
       if (!response.ok) {
         throw new Error(
-          "Unable to sign out. Please retry.",
+          "Unable to sign out. Please try again.",
         );
       }
+
+      setAdmin(null);
+      setReservations([]);
 
       router.replace("/admin/login");
       router.refresh();
@@ -509,9 +547,9 @@ export default function AdminPage() {
     }
   }
 
-  // ==========================================
+  // ========================================
   // LOADING
-  // ==========================================
+  // ========================================
 
   if (loading) {
     return (
@@ -521,9 +559,31 @@ export default function AdminPage() {
     );
   }
 
+  if (!admin) {
+    return (
+      <main className={styles.loadingPage}>
+        <div>
+          <h2>Unable to load admin dashboard</h2>
+
+          <p role="alert">
+            {error || "Admin session required."}
+          </p>
+
+          <a href="/admin/login">
+            Return to Staff Login
+          </a>
+        </div>
+      </main>
+    );
+  }
+
+  // ========================================
+  // DASHBOARD UI
+  // ========================================
+
   return (
     <main className={styles.dashboardShell}>
-      {/* ADMIN TOP BAR */}
+      {/* HEADER */}
       <header className={styles.topbar}>
         <div className={styles.topbarInner}>
           <a
@@ -535,7 +595,7 @@ export default function AdminPage() {
 
           <div className={styles.topbarRight}>
             <span className={styles.staffName}>
-              {admin?.name ?? "Admin"}
+              {admin.name || "Admin"}
             </span>
 
             <button
@@ -553,7 +613,7 @@ export default function AdminPage() {
       </header>
 
       <div className={styles.dashboardContainer}>
-        {/* HEADING */}
+        {/* TITLE */}
         <div className={styles.dashboardHeading}>
           <div>
             <p className={styles.eyebrow}>
@@ -563,12 +623,13 @@ export default function AdminPage() {
             <h1>Reservation Dashboard</h1>
 
             <p>
-              Review customer requests and manage
-              reservations securely.
+              Review customer requests and
+              manage reservations securely.
             </p>
           </div>
         </div>
 
+        {/* FEEDBACK */}
         {error && (
           <div
             className={styles.error}
@@ -608,7 +669,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* SEARCH AND FILTER */}
+        {/* RESERVATIONS */}
         <section className={styles.reservationsSection}>
           <div className={styles.sectionTop}>
             <div>
@@ -625,9 +686,11 @@ export default function AdminPage() {
             </span>
           </div>
 
+          {/* FILTERS */}
           <div className={styles.toolbar}>
             <label className={styles.searchField}>
               <span>Search reservations</span>
+
               <input
                 type="search"
                 value={search}
@@ -640,6 +703,7 @@ export default function AdminPage() {
 
             <label className={styles.filterField}>
               <span>Booking status</span>
+
               <select
                 value={filter}
                 onChange={(event) =>
@@ -667,15 +731,15 @@ export default function AdminPage() {
             </label>
           </div>
 
-          {/* RESERVATIONS */}
+          {/* RESERVATION LIST */}
           <div className={styles.reservationList}>
             {visibleReservations.length === 0 ? (
               <div className={styles.emptyState}>
                 <h3>No reservations found</h3>
 
                 <p>
-                  New customer bookings will appear
-                  here after submission.
+                  New reservations will appear here
+                  when customers submit requests.
                 </p>
               </div>
             ) : (
@@ -689,11 +753,19 @@ export default function AdminPage() {
                   reservation.outboundJourney,
                 );
 
+                // Important TypeScript fix:
+                // Convert the unknown JSON value
+                // into a boolean before rendering.
+                const hasReturnJourney =
+                  reservation.tripType === "bothWays" &&
+                  reservation.returnJourney != null;
+
                 return (
                   <article
                     className={styles.reservationCard}
                     key={reservation.id}
                   >
+                    {/* RESERVATION HEADER */}
                     <div className={styles.cardHeader}>
                       <div>
                         <p className={styles.reference}>
@@ -709,7 +781,7 @@ export default function AdminPage() {
                           {dateTime(
                             reservation.createdAt,
                           )}
-                          {" "}· Paris time
+                          {" · Paris time"}
                         </p>
                       </div>
 
@@ -718,9 +790,11 @@ export default function AdminPage() {
                       />
                     </div>
 
+                    {/* BOOKING SUMMARY */}
                     <div className={styles.summaryGrid}>
                       <div>
                         <span>ROUTE</span>
+
                         <strong>
                           {locationName(
                             reservation.pickupCode,
@@ -734,8 +808,10 @@ export default function AdminPage() {
 
                       <div>
                         <span>JOURNEY</span>
+
                         <strong>
-                          {reservation.tripType === "bothWays"
+                          {reservation.tripType ===
+                          "bothWays"
                             ? "Both Ways"
                             : "One Way"}
                         </strong>
@@ -750,6 +826,7 @@ export default function AdminPage() {
 
                       <div>
                         <span>TOTAL FARE</span>
+
                         <strong className={styles.fare}>
                           {money(
                             reservation.fareCents,
@@ -767,13 +844,17 @@ export default function AdminPage() {
                       {" · France local time"}
                     </p>
 
+                    {/* EXPANDED DETAILS */}
                     <details className={styles.details}>
                       <summary>
                         View Full Reservation Details
                       </summary>
 
                       <div className={styles.detailsBody}>
-                        <div className={styles.customerPanel}>
+                        {/* CUSTOMER */}
+                        <div
+                          className={styles.customerPanel}
+                        >
                           <h4>Customer Contact</h4>
 
                           <dl className={styles.detailList}>
@@ -788,9 +869,7 @@ export default function AdminPage() {
                               <dt>Email</dt>
                               <dd>
                                 <a
-                                  href={`mailto:${
-                                    reservation.customerEmail
-                                  }?subject=${encodeURIComponent(
+                                  href={`mailto:${reservation.customerEmail}?subject=${encodeURIComponent(
                                     `VsTransfer Reservation ${reservation.reference}`,
                                   )}`}
                                 >
@@ -839,9 +918,7 @@ export default function AdminPage() {
 
                           <a
                             className={styles.emailButton}
-                            href={`mailto:${
-                              reservation.customerEmail
-                            }?subject=${encodeURIComponent(
+                            href={`mailto:${reservation.customerEmail}?subject=${encodeURIComponent(
                               `Your VsTransfer Reservation ${reservation.reference}`,
                             )}`}
                           >
@@ -849,6 +926,7 @@ export default function AdminPage() {
                           </a>
                         </div>
 
+                        {/* OUTBOUND */}
                         <JourneyDetails
                           label="Outbound Journey"
                           data={
@@ -856,21 +934,20 @@ export default function AdminPage() {
                           }
                         />
 
-                        {reservation.tripType ===
-                          "bothWays" &&
-                          reservation.returnJourney && (
-                            <JourneyDetails
-                              label="Return Journey"
-                              data={
-                                reservation.returnJourney
-                              }
-                              isReturn
-                            />
-                          )}
+                        {/* RETURN JOURNEY */}
+                        {hasReturnJourney ? (
+                          <JourneyDetails
+                            label="Return Journey"
+                            data={
+                              reservation.returnJourney
+                            }
+                            isReturn
+                          />
+                        ) : null}
                       </div>
                     </details>
 
-                    {/* ADMIN ACTIONS */}
+                    {/* STATUS BUTTONS */}
                     <div className={styles.actions}>
                       <span className={styles.actionsLabel}>
                         Manage Status
@@ -881,11 +958,12 @@ export default function AdminPage() {
                           type="button"
                           className={styles.pendingButton}
                           disabled={
-                            changing === reservation.reference ||
+                            changing ===
+                              reservation.reference ||
                             reservation.status === "PENDING"
                           }
                           onClick={() =>
-                            changeStatus(
+                            void changeStatus(
                               reservation.reference,
                               "PENDING",
                             )
@@ -898,11 +976,13 @@ export default function AdminPage() {
                           type="button"
                           className={styles.confirmButton}
                           disabled={
-                            changing === reservation.reference ||
-                            reservation.status === "CONFIRMED"
+                            changing ===
+                              reservation.reference ||
+                            reservation.status ===
+                              "CONFIRMED"
                           }
                           onClick={() =>
-                            changeStatus(
+                            void changeStatus(
                               reservation.reference,
                               "CONFIRMED",
                             )
@@ -915,11 +995,13 @@ export default function AdminPage() {
                           type="button"
                           className={styles.cancelButton}
                           disabled={
-                            changing === reservation.reference ||
-                            reservation.status === "CANCELLED"
+                            changing ===
+                              reservation.reference ||
+                            reservation.status ===
+                              "CANCELLED"
                           }
                           onClick={() =>
-                            changeStatus(
+                            void changeStatus(
                               reservation.reference,
                               "CANCELLED",
                             )

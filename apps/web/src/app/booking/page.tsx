@@ -14,21 +14,17 @@ import Navbar from "../components/Navbar";
 import {
   type LocationId,
   type TripType,
-  locations,
-  pickupOrder,
-  dropoffOrder,
-  isLocation,
-  isAirport,
+  fetchTransferCatalog,
+  formatFare,
+  getDropoffLocations,
+  getPickupLocations,
+  getPublishedFareCents,
+  isKnownAirport,
   locationLabel,
   locationShort,
-  getTransferFare,
-  formatEUR,
   todayInParis,
-} from "../lib/transferPricing";
-
-// ==========================================
-// TYPES
-// ==========================================
+  useTransferCatalog,
+} from "../lib/liveTransferCatalog";
 
 type Journey = {
   date: string;
@@ -61,17 +57,15 @@ const EMPTY_RETURN: ReturnJourney = {
 
 function parseCount(
   value: string | null,
-  fallback: number
+  fallback: number,
 ): number {
   if (value === null) return fallback;
   if (!/^\d+$/.test(value)) return -1;
   return Number(value);
 }
 
-function locationName(id: LocationId): string {
-  return locations.find(
-    (location) => location.id === id
-  )?.label ?? id;
+function validCode(value: string): boolean {
+  return /^[A-Z][A-Z0-9_]{1,29}$/.test(value);
 }
 
 function parisCurrentTime(): string {
@@ -83,126 +77,92 @@ function parisCurrentTime(): string {
       hourCycle: "h23",
     })
       .formatToParts(new Date())
-      .map((part) => [part.type, part.value])
+      .map((part) => [part.type, part.value]),
   );
 
   return `${parts.hour}:${parts.minute}`;
 }
 
-// ==========================================
-// MAIN RESERVATION COMPONENT
-// ==========================================
-
 function ReservationContent() {
   const params = useSearchParams();
 
-  // Read the booking originally selected on homepage.
-  const rawPickup = params.get("pickup") ?? "";
-  const rawDropoff = params.get("dropoff") ?? "";
-  const rawTripType = params.get("tripType") ?? "";
+  const {
+    catalog,
+    setCatalog,
+    loading,
+    error: catalogError,
+  } = useTransferCatalog();
 
-  const originalPickup = isLocation(rawPickup)
-    ? rawPickup
-    : null;
+  const originalPickup =
+    params.get("pickup") ?? "";
 
-  const originalDropoff = isLocation(rawDropoff)
-    ? rawDropoff
-    : null;
+  const originalDropoff =
+    params.get("dropoff") ?? "";
 
-  const originalTripType: TripType | null =
-    rawTripType === "oneWay" ||
-    rawTripType === "bothWays"
-      ? rawTripType
-      : null;
+  const originalType =
+    params.get("tripType") ?? "";
 
-  const originalAdults = parseCount(
-    params.get("adults"),
-    1
-  );
+  const originalTripType: TripType =
+    originalType === "bothWays"
+      ? "bothWays"
+      : "oneWay";
 
-  const originalChildren = parseCount(
-    params.get("children"),
-    0
-  );
+  const originalAdults =
+    parseCount(params.get("adults"), 1);
 
-  const originalInfants = parseCount(
-    params.get("infants"),
-    0
-  );
+  const originalChildren =
+    parseCount(params.get("children"), 0);
+
+  const originalInfants =
+    parseCount(params.get("infants"), 0);
 
   const originalTotal =
     originalAdults +
     originalChildren +
     originalInfants;
 
-  const initialSelectionValid =
-    originalPickup !== null &&
-    originalDropoff !== null &&
-    originalTripType !== null &&
+  const initialLinkValid =
+    validCode(originalPickup) &&
+    validCode(originalDropoff) &&
     originalPickup !== originalDropoff &&
+    (originalType === "oneWay" ||
+      originalType === "bothWays") &&
     originalAdults >= 1 &&
     originalChildren >= 0 &&
     originalInfants >= 0 &&
+    originalTotal >= 1 &&
     originalTotal <= 24;
 
-  // Editable selection.
-  const [pickup, setPickup] = useState<LocationId>(
-    originalPickup ?? "CDG"
-  );
+  const [pickup, setPickup] =
+    useState<LocationId>(originalPickup);
 
-  const [dropoff, setDropoff] = useState<LocationId>(
-    originalDropoff ?? "DISNEY"
-  );
+  const [dropoff, setDropoff] =
+    useState<LocationId>(originalDropoff);
 
-  const [tripType, setTripType] = useState<TripType>(
-    originalTripType ?? "oneWay"
-  );
+  const [tripType, setTripType] =
+    useState<TripType>(originalTripType);
 
-  const [adults, setAdults] = useState(
-    originalAdults >= 1 ? originalAdults : 1
-  );
+  const [adults, setAdults] =
+    useState(originalAdults >= 1 ? originalAdults : 1);
 
-  const [children, setChildren] = useState(
-    originalChildren >= 0 ? originalChildren : 0
-  );
+  const [children, setChildren] =
+    useState(
+      originalChildren >= 0 ? originalChildren : 0,
+    );
 
-  const [infants, setInfants] = useState(
-    originalInfants >= 0 ? originalInfants : 0
-  );
+  const [infants, setInfants] =
+    useState(originalInfants >= 0 ? originalInfants : 0);
 
-  const [editSummary, setEditSummary] = useState(false);
-  const [routeChanged, setRouteChanged] = useState(false);
+  const [editSummary, setEditSummary] =
+    useState(false);
 
-  // Recalculate whenever the customer edits anything.
-  const totalPassengers = adults + children + infants;
-
-  const validPassengers =
-    totalPassengers >= 1 && totalPassengers <= 24;
-
-  const validRoute = pickup !== dropoff;
-
-  const fare =
-    validPassengers && validRoute
-      ? getTransferFare(
-          pickup,
-          dropoff,
-          totalPassengers,
-          tripType
-        )
-      : null;
-
-  // ==========================================
-  // CONTACT DETAILS
-  // ==========================================
+  const [routeChanged, setRouteChanged] =
+    useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [comments, setComments] = useState("");
-
-  // ==========================================
-  // JOURNEY DETAILS
-  // ==========================================
 
   const [outbound, setOutbound] =
     useState<Journey>({ ...EMPTY_JOURNEY });
@@ -211,9 +171,11 @@ function ReservationContent() {
     useState<ReturnJourney>({ ...EMPTY_RETURN });
 
   const [today, setToday] = useState("");
-
   const [website, setWebsite] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+
+  const [submitting, setSubmitting] =
+    useState(false);
+
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
 
@@ -221,13 +183,43 @@ function ReservationContent() {
     setToday(todayInParis());
   }, []);
 
-  // ==========================================
-  // CHANGE ROUTE INSIDE BOOKING SUMMARY
-  // ==========================================
+  const pickupOptions =
+    getPickupLocations(catalog);
+
+  const dropoffOptions =
+    getDropoffLocations(catalog);
+
+  const totalPassengers =
+    adults + children + infants;
+
+  const validPassengers =
+    adults >= 1 &&
+    totalPassengers >= 1 &&
+    totalPassengers <= 24;
+
+  const validRoute =
+    pickup !== dropoff &&
+    !!catalog?.locations.some(
+      (item) => item.code === pickup,
+    ) &&
+    !!catalog?.locations.some(
+      (item) => item.code === dropoff,
+    );
+
+  const fareCents =
+    validPassengers && validRoute
+      ? getPublishedFareCents(
+          catalog,
+          pickup,
+          dropoff,
+          totalPassengers,
+          tripType,
+        )
+      : null;
 
   function changeLocation(
     field: "pickup" | "dropoff",
-    value: LocationId
+    value: LocationId,
   ) {
     if (field === "pickup") {
       if (pickup === value) return;
@@ -237,19 +229,16 @@ function ReservationContent() {
       setDropoff(value);
     }
 
-    // Clear location-specific fields so old
-    // airport/hotel details cannot accidentally
-    // be submitted for the new route.
-    setOutbound((previous) => ({
-      ...previous,
+    setOutbound((current) => ({
+      ...current,
       transportNumber: "",
       transportFrom: "",
       pickupDetails: "",
       dropoffDetails: "",
     }));
 
-    setReturnJourney((previous) => ({
-      ...previous,
+    setReturnJourney((current) => ({
+      ...current,
       transportNumber: "",
       transportFrom: "",
       pickupDetails: "",
@@ -260,14 +249,9 @@ function ReservationContent() {
     setError("");
   }
 
-  function changeTripType(value: TripType) {
-    setTripType(value);
-    setError("");
-  }
-
   function changePassenger(
     field: "adults" | "children" | "infants",
-    value: number
+    value: number,
   ) {
     if (field === "adults") setAdults(value);
     if (field === "children") setChildren(value);
@@ -278,45 +262,38 @@ function ReservationContent() {
 
   function updateOutbound(
     field: keyof Journey,
-    value: string
+    value: string,
   ) {
-    setOutbound((previous) => ({
-      ...previous,
+    setOutbound((current) => ({
+      ...current,
       [field]: value,
     }));
   }
 
   function updateReturn(
     field: keyof ReturnJourney,
-    value: string
+    value: string,
   ) {
-    setReturnJourney((previous) => ({
-      ...previous,
+    setReturnJourney((current) => ({
+      ...current,
       [field]: value,
     }));
   }
 
-  // ==========================================
-  // SUBMIT BOOKING REQUEST
-  // ==========================================
-
   async function submitBooking(
-    event: FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-
     setError("");
 
-    if (!validPassengers) {
+    if (
+      !catalog ||
+      !validPassengers ||
+      !validRoute ||
+      fareCents === null
+    ) {
       setError(
-        "Please select between 1 and 24 passengers."
-      );
-      return;
-    }
-
-    if (!validRoute || fare === null) {
-      setError(
-        "Please choose a route with an available transfer fare."
+        "Please choose a valid journey with a published price.",
       );
       return;
     }
@@ -327,51 +304,39 @@ function ReservationContent() {
       !outbound.date ||
       !outbound.time ||
       outbound.date < parisToday ||
-      (
-        outbound.date === parisToday &&
-        outbound.time <= parisCurrentTime()
-      )
+      (outbound.date === parisToday &&
+        outbound.time <= parisCurrentTime())
     ) {
       setError(
-        "Please enter a future outbound date and time in France."
+        "Please enter a future outbound date and time in France.",
       );
       return;
     }
 
     if (
       tripType === "bothWays" &&
-      (
-        !returnJourney.date ||
+      (!returnJourney.date ||
         !returnJourney.time ||
         returnJourney.date < outbound.date ||
-        (
-          returnJourney.date === outbound.date &&
-          returnJourney.time <= outbound.time
-        )
-      )
+        (returnJourney.date === outbound.date &&
+          returnJourney.time <= outbound.time))
     ) {
       setError(
-        "The return pickup must be after the outbound pickup."
+        "The return pickup must be after the outbound pickup.",
       );
       return;
     }
 
     if (
       tripType === "bothWays" &&
-      (
-        (
-          returnJourney.flightDepartureDate &&
-          returnJourney.flightDepartureDate <
-            returnJourney.date
-        ) ||
-        (
-          returnJourney.flightDepartureTime &&
-          !returnJourney.flightDepartureDate
-        )
-      )
+      ((returnJourney.flightDepartureDate &&
+        returnJourney.flightDepartureDate <
+          returnJourney.date) ||
+        (returnJourney.flightDepartureTime &&
+          !returnJourney.flightDepartureDate))
     ) {
       setError(
-        "Please check the departure flight or train date."
+        "Please check the departure flight or train date.",
       );
       return;
     }
@@ -379,9 +344,41 @@ function ReservationContent() {
     setSubmitting(true);
 
     try {
-      // Do not send the browser's fare as an
-      // authoritative price. The server must
-      // calculate the official fare itself.
+      // Re-check the fare immediately before
+      // attempting to submit the reservation.
+      const latest = await fetchTransferCatalog();
+
+      const currentFareCents =
+        getPublishedFareCents(
+          latest,
+          pickup,
+          dropoff,
+          totalPassengers,
+          tripType,
+        );
+
+      setCatalog(latest);
+
+      if (currentFareCents === null) {
+        setError(
+          "This journey is no longer available at a fixed price. Please choose another route.",
+        );
+        return;
+      }
+
+      if (currentFareCents !== fareCents) {
+        setError(
+          `The transfer price has changed from ` +
+          `${formatFare(fareCents)} to ` +
+          `${formatFare(currentFareCents)}. ` +
+          `Please review the updated amount and submit again.`,
+        );
+        return;
+      }
+
+      // We send the fare the customer actually
+      // reviewed. NestJS must check this against
+      // PostgreSQL before saving the request.
       const response = await fetch(
         "/api/reservation-requests",
         {
@@ -389,6 +386,7 @@ function ReservationContent() {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "same-origin",
           body: JSON.stringify({
             pickup,
             dropoff,
@@ -396,6 +394,7 @@ function ReservationContent() {
             adults,
             children,
             infants,
+            expectedFareCents: currentFareCents,
             contact: {
               fullName: name.trim(),
               email: email.trim(),
@@ -409,51 +408,63 @@ function ReservationContent() {
                 : null,
             website,
           }),
-        }
+        },
       );
 
-      const result = await response
-        .json()
-        .catch(() => ({}));
+      const result: unknown =
+        await response.json().catch(() => null);
+
+      if (response.status === 409) {
+        const refreshed =
+          await fetchTransferCatalog();
+
+        setCatalog(refreshed);
+
+        setError(
+          "The price changed while you were submitting. " +
+          "Please review the updated fare and submit again.",
+        );
+        return;
+      }
+
+      // Narrow the unknown API response before accessing its fields.
+      const bookingResult =
+        result !== null &&
+        typeof result === "object" &&
+        !Array.isArray(result)
+          ? (result as Record<string, unknown>)
+          : null;
 
       if (
         !response.ok ||
-        result.status !== "REQUEST_RECEIVED" ||
-        typeof result.reference !== "string"
+        bookingResult?.status !== "REQUEST_RECEIVED" ||
+        typeof bookingResult.reference !== "string"
       ) {
         throw new Error(
-          typeof result.error === "string"
-            ? result.error
-            : "The reservation request could not be submitted."
+          getResponseErrorFromValue(result, response.status),
         );
       }
 
-      setReference(result.reference);
-    } catch (err) {
+      setReference(bookingResult.reference);
+    } catch (reason) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to send your reservation request."
+        reason instanceof Error
+          ? reason.message
+          : "Unable to send your reservation request.",
       );
     } finally {
       setSubmitting(false);
     }
   }
 
-  // ==========================================
-  // INVALID INITIAL LINK
-  // ==========================================
-
-  if (!initialSelectionValid) {
+  if (!initialLinkValid) {
     return (
       <div className="reservation-invalid">
         <h1>Choose Your Transfer First</h1>
-
         <p>
-          Please choose your route and passengers
+          Please select your route and passengers
           on the homepage before continuing.
         </p>
-
         <a href="/#booking" className="vs-book-now">
           Check Transfer Prices →
         </a>
@@ -461,36 +472,26 @@ function ReservationContent() {
     );
   }
 
-  // ==========================================
-  // REQUEST SUCCESS
-  // ==========================================
-
   if (reference) {
     return (
       <div className="reservation-success">
         <div className="reservation-success-icon">
           ✓
         </div>
-
         <h1>Reservation Request Received</h1>
-
         <p>
-          Thank you, {name}. Your request has been
-          submitted for review.
+          Thank you, {name}. Your request has
+          been submitted for review.
         </p>
-
         <p>Your request reference:</p>
-
         <strong className="reservation-reference">
           {reference}
         </strong>
-
         <p>
           Your ride is not yet confirmed.
           VsTransfer will contact you after
           reviewing your request.
         </p>
-
         <a href="/" className="vs-book-now">
           Return to Homepage →
         </a>
@@ -498,22 +499,14 @@ function ReservationContent() {
     );
   }
 
-  // ==========================================
-  // RESERVATION PAGE
-  // ==========================================
-
   return (
     <section className="reservation-page">
       <div className="reservation-container">
-
-        {/* PAGE HEADING */}
         <div className="reservation-intro">
           <p className="eyebrow">
             COMPLETE YOUR JOURNEY
           </p>
-
           <h1>Complete Your Reservation</h1>
-
           <p>
             Please provide your travel details.
             You can edit your journey and passenger
@@ -522,24 +515,19 @@ function ReservationContent() {
         </div>
 
         <div className="reservation-layout">
-
-          {/* ==================================
-              LEFT - CUSTOMER DETAILS
-          ================================== */}
-
           <div className="reservation-main">
-            <form onSubmit={submitBooking}>
-
-              {/* PERSONAL DETAILS */}
+            <form
+              onSubmit={(event) =>
+                void submitBooking(event)
+              }
+            >
               <section className="reservation-form-card">
                 <div className="reservation-card-heading">
                   <span className="reservation-step">
                     01
                   </span>
-
                   <div>
                     <h2>Personal Details</h2>
-
                     <p>
                       Information we need to contact you.
                     </p>
@@ -609,20 +597,17 @@ function ReservationContent() {
                 </div>
               </section>
 
-              {/* OUTBOUND DETAILS */}
               <section className="reservation-form-card">
                 <div className="reservation-card-heading">
                   <span className="reservation-step">
                     02
                   </span>
-
                   <div>
                     <h2>Arrival / Outbound Details</h2>
-
                     <p>
-                      {locationLabel(pickup)}
+                      {locationLabel(catalog, pickup)}
                       {" → "}
-                      {locationLabel(dropoff)}
+                      {locationLabel(catalog, dropoff)}
                     </p>
                   </div>
                 </div>
@@ -641,10 +626,9 @@ function ReservationContent() {
                 <div className="reservation-fields">
                   <div className="reservation-field-row">
                     <label>
-                      {isAirport(pickup)
+                      {isKnownAirport(pickup)
                         ? "Flight / Train Arrival Date *"
                         : "Pickup Date *"}
-
                       <input
                         type="date"
                         required
@@ -653,17 +637,16 @@ function ReservationContent() {
                         onChange={(event) =>
                           updateOutbound(
                             "date",
-                            event.target.value
+                            event.target.value,
                           )
                         }
                       />
                     </label>
 
                     <label>
-                      {isAirport(pickup)
+                      {isKnownAirport(pickup)
                         ? "Flight / Train Arrival Time *"
                         : "Pickup Time *"}
-
                       <input
                         type="time"
                         required
@@ -671,7 +654,7 @@ function ReservationContent() {
                         onChange={(event) =>
                           updateOutbound(
                             "time",
-                            event.target.value
+                            event.target.value,
                           )
                         }
                       />
@@ -689,7 +672,7 @@ function ReservationContent() {
                         onChange={(event) =>
                           updateOutbound(
                             "transportNumber",
-                            event.target.value
+                            event.target.value,
                           )
                         }
                       />
@@ -705,7 +688,7 @@ function ReservationContent() {
                         onChange={(event) =>
                           updateOutbound(
                             "transportFrom",
-                            event.target.value
+                            event.target.value,
                           )
                         }
                       />
@@ -723,13 +706,13 @@ function ReservationContent() {
                       onChange={(event) =>
                         updateOutbound(
                           "pickupDetails",
-                          event.target.value
+                          event.target.value,
                         )
                       }
                     />
-
                     <small>
-                      Pickup area: {locationLabel(pickup)}
+                      Pickup area:{" "}
+                      {locationLabel(catalog, pickup)}
                     </small>
                   </label>
 
@@ -744,34 +727,30 @@ function ReservationContent() {
                       onChange={(event) =>
                         updateOutbound(
                           "dropoffDetails",
-                          event.target.value
+                          event.target.value,
                         )
                       }
                     />
-
                     <small>
                       Destination area:{" "}
-                      {locationLabel(dropoff)}
+                      {locationLabel(catalog, dropoff)}
                     </small>
                   </label>
                 </div>
               </section>
 
-              {/* RETURN DETAILS */}
               {tripType === "bothWays" && (
                 <section className="reservation-form-card">
                   <div className="reservation-card-heading">
                     <span className="reservation-step">
                       03
                     </span>
-
                     <div>
                       <h2>Departure / Return Details</h2>
-
                       <p>
-                        {locationLabel(dropoff)}
+                        {locationLabel(catalog, dropoff)}
                         {" → "}
-                        {locationLabel(pickup)}
+                        {locationLabel(catalog, pickup)}
                       </p>
                     </div>
                   </div>
@@ -792,7 +771,7 @@ function ReservationContent() {
                           onChange={(event) =>
                             updateReturn(
                               "date",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -807,7 +786,7 @@ function ReservationContent() {
                           onChange={(event) =>
                             updateReturn(
                               "time",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -821,11 +800,13 @@ function ReservationContent() {
                           type="text"
                           maxLength={50}
                           placeholder="e.g. AF5678"
-                          value={returnJourney.transportNumber}
+                          value={
+                            returnJourney.transportNumber
+                          }
                           onChange={(event) =>
                             updateReturn(
                               "transportNumber",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -841,7 +822,7 @@ function ReservationContent() {
                           onChange={(event) =>
                             updateReturn(
                               "transportFrom",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -865,7 +846,7 @@ function ReservationContent() {
                           onChange={(event) =>
                             updateReturn(
                               "flightDepartureDate",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -881,7 +862,7 @@ function ReservationContent() {
                           onChange={(event) =>
                             updateReturn(
                               "flightDepartureTime",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                         />
@@ -899,14 +880,13 @@ function ReservationContent() {
                         onChange={(event) =>
                           updateReturn(
                             "pickupDetails",
-                            event.target.value
+                            event.target.value,
                           )
                         }
                       />
-
                       <small>
                         Return pickup area:{" "}
-                        {locationLabel(dropoff)}
+                        {locationLabel(catalog, dropoff)}
                       </small>
                     </label>
 
@@ -921,21 +901,19 @@ function ReservationContent() {
                         onChange={(event) =>
                           updateReturn(
                             "dropoffDetails",
-                            event.target.value
+                            event.target.value,
                           )
                         }
                       />
-
                       <small>
                         Return destination:{" "}
-                        {locationLabel(pickup)}
+                        {locationLabel(catalog, pickup)}
                       </small>
                     </label>
                   </div>
                 </section>
               )}
 
-              {/* HONEYPOT */}
               <div
                 className="reservation-honeypot"
                 aria-hidden="true"
@@ -955,7 +933,6 @@ function ReservationContent() {
                 </label>
               </div>
 
-              {/* SUBMIT */}
               <section className="reservation-submit-card">
                 <p>
                   No online payment required.
@@ -963,7 +940,16 @@ function ReservationContent() {
                   reservation request.
                 </p>
 
-                {fare === null && (
+                {catalogError && (
+                  <p
+                    className="reservation-error"
+                    role="alert"
+                  >
+                    {catalogError}
+                  </p>
+                )}
+
+                {!loading && fareCents === null && (
                   <p
                     className="reservation-error"
                     role="alert"
@@ -971,8 +957,8 @@ function ReservationContent() {
                     {!validPassengers
                       ? "Please select between 1 and 24 passengers."
                       : !validRoute
-                      ? "Pickup and destination must be different."
-                      : "No published fare is available for this route. Please select another route or contact us."}
+                        ? "Choose two available and different locations."
+                        : "No published fare is available for this route. Please select another route or contact us."}
                   </p>
                 )}
 
@@ -988,11 +974,17 @@ function ReservationContent() {
                 <button
                   type="submit"
                   className="reservation-submit-button"
-                  disabled={submitting || fare === null}
+                  disabled={
+                    loading ||
+                    submitting ||
+                    fareCents === null
+                  }
                 >
                   {submitting
-                    ? "Submitting Request..."
-                    : "Submit Reservation Request →"}
+                    ? "Checking and Submitting..."
+                    : loading
+                      ? "Loading Current Prices..."
+                      : "Submit Reservation Request →"}
                 </button>
 
                 <small>
@@ -1003,19 +995,13 @@ function ReservationContent() {
             </form>
           </div>
 
-          {/* ==================================
-              RIGHT - EDITABLE BOOKING SUMMARY
-          ================================== */}
-
           <aside className="reservation-summary">
             <div className="reservation-summary-card">
-
               <div className="reservation-summary-top">
                 <div>
                   <p className="eyebrow">
                     YOUR TRANSFER
                   </p>
-
                   <h2>Booking Summary</h2>
                 </div>
 
@@ -1023,7 +1009,9 @@ function ReservationContent() {
                   type="button"
                   className="reservation-summary-edit-btn"
                   onClick={() =>
-                    setEditSummary((previous) => !previous)
+                    setEditSummary(
+                      (current) => !current,
+                    )
                   }
                   aria-expanded={editSummary}
                   aria-controls="reservation-summary-editor"
@@ -1032,16 +1020,18 @@ function ReservationContent() {
                 </button>
               </div>
 
-              {/* NORMAL SUMMARY */}
               <div className="reservation-summary-route">
-                <strong>{locationShort(pickup)}</strong>
+                <strong>
+                  {locationShort(catalog, pickup)}
+                </strong>
 
                 <span aria-hidden="true">↓</span>
 
-                <strong>{locationShort(dropoff)}</strong>
+                <strong>
+                  {locationShort(catalog, dropoff)}
+                </strong>
               </div>
 
-              {/* EDIT PANEL */}
               {editSummary && (
                 <div
                   id="reservation-summary-editor"
@@ -1058,13 +1048,16 @@ function ReservationContent() {
                       onChange={(event) =>
                         changeLocation(
                           "pickup",
-                          event.target.value as LocationId
+                          event.target.value,
                         )
                       }
                     >
-                      {pickupOrder.map((id) => (
-                        <option key={id} value={id}>
-                          {locationName(id)}
+                      {pickupOptions.map((item) => (
+                        <option
+                          key={item.code}
+                          value={item.code}
+                        >
+                          {item.label}
                         </option>
                       ))}
                     </select>
@@ -1077,13 +1070,16 @@ function ReservationContent() {
                       onChange={(event) =>
                         changeLocation(
                           "dropoff",
-                          event.target.value as LocationId
+                          event.target.value,
                         )
                       }
                     >
-                      {dropoffOrder.map((id) => (
-                        <option key={id} value={id}>
-                          {locationName(id)}
+                      {dropoffOptions.map((item) => (
+                        <option
+                          key={item.code}
+                          value={item.code}
+                        >
+                          {item.label}
                         </option>
                       ))}
                     </select>
@@ -1093,11 +1089,12 @@ function ReservationContent() {
                     Journey Type
                     <select
                       value={tripType}
-                      onChange={(event) =>
-                        changeTripType(
-                          event.target.value as TripType
-                        )
-                      }
+                      onChange={(event) => {
+                        setTripType(
+                          event.target.value as TripType,
+                        );
+                        setError("");
+                      }}
                     >
                       <option value="oneWay">
                         One Way
@@ -1116,13 +1113,13 @@ function ReservationContent() {
                         onChange={(event) =>
                           changePassenger(
                             "adults",
-                            Number(event.target.value)
+                            Number(event.target.value),
                           )
                         }
                       >
                         {Array.from(
                           { length: 24 },
-                          (_, i) => i + 1
+                          (_, i) => i + 1,
                         ).map((count) => (
                           <option
                             key={count}
@@ -1141,13 +1138,13 @@ function ReservationContent() {
                         onChange={(event) =>
                           changePassenger(
                             "children",
-                            Number(event.target.value)
+                            Number(event.target.value),
                           )
                         }
                       >
                         {Array.from(
                           { length: 25 },
-                          (_, i) => i
+                          (_, i) => i,
                         ).map((count) => (
                           <option
                             key={count}
@@ -1166,13 +1163,13 @@ function ReservationContent() {
                         onChange={(event) =>
                           changePassenger(
                             "infants",
-                            Number(event.target.value)
+                            Number(event.target.value),
                           )
                         }
                       >
                         {Array.from(
                           { length: 25 },
-                          (_, i) => i
+                          (_, i) => i,
                         ).map((count) => (
                           <option
                             key={count}
@@ -1184,26 +1181,29 @@ function ReservationContent() {
                       </select>
                     </label>
                   </div>
+
                   {!validRoute && (
                     <p
                       className="reservation-editor-warning"
                       role="alert"
                     >
-                      Choose two different locations.
+                      Choose two different,
+                      available locations.
                     </p>
                   )}
 
                   <button
                     type="button"
                     className="reservation-editor-done"
-                    onClick={() => setEditSummary(false)}
+                    onClick={() =>
+                      setEditSummary(false)
+                    }
                   >
                     Done Editing
                   </button>
                 </div>
               )}
 
-              {/* UPDATED DETAILS */}
               <div className="reservation-summary-detail">
                 <span>Journey Type</span>
                 <strong>
@@ -1213,29 +1213,30 @@ function ReservationContent() {
                 </strong>
               </div>
 
-
               <div className="reservation-summary-detail">
-                <span>Adults / Children / Infants</span>
+                <span>
+                  Adults / Children / Infants
+                </span>
                 <strong>
                   {adults} / {children} / {infants}
                 </strong>
               </div>
 
-              {/* LIVE PRICE */}
               <div
                 className="reservation-summary-price"
                 aria-live="polite"
               >
                 <span>Total Transfer Fare</span>
-
                 <strong>
-                  {fare !== null
-                    ? formatEUR(fare)
-                    : "N/A"}
+                  {loading
+                    ? "Loading..."
+                    : fareCents !== null
+                      ? formatFare(fareCents)
+                      : "N/A"}
                 </strong>
               </div>
 
-              {fare === null && (
+              {!loading && fareCents === null && (
                 <p className="reservation-editor-warning">
                   A fixed fare is not available
                   for this selection.
@@ -1262,9 +1263,28 @@ function ReservationContent() {
   );
 }
 
-// ==========================================
-// PAGE
-// ==========================================
+function getResponseErrorFromValue(
+  value: unknown,
+  status: number,
+): string {
+  if (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  ) {
+    const data = value as Record<string, unknown>;
+
+    if (typeof data.error === "string") {
+      return data.error;
+    }
+
+    if (typeof data.message === "string") {
+      return data.message;
+    }
+  }
+
+  return `Reservation failed (HTTP ${status}).`;
+}
 
 export default function BookingPage() {
   return (

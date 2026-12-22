@@ -2601,3 +2601,61 @@ select:focus-visible {
     padding: 8px 10px;
   }
 }
+
+
+/* =========================================
+   VSTRANSFER - BOOK NOW BUTTON
+   Matches Check Transfer Price design
+   ========================================= */
+
+.compact-fare a.vs-book-now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 64px;
+  margin-top: 18px;
+  padding: 16px 24px;
+
+  background: #c7a56b;
+  color: #101c30;
+
+  border: none;
+  border-radius: 10px;
+
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.compact-fare a.vs-book-now:hover {
+  background: #b89559;
+  color: #101c30;
+  transform: translateY(-1px);
+}
+
+.compact-fare a.vs-book-now:focus-visible {
+  outline: 3px solid #101c30;
+  outline-offset: 3px;
+}
+
+.compact-fare a.vs-book-now:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 600px) {
+  .compact-fare a.vs-book-now {
+    min-height: 58px;
+    padding: 15px 18px;
+    font-size: 15px;
+  }
+}

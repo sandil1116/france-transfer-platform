@@ -1,0 +1,202 @@
+
+/* ==========================================
+   VSTRANSFER STAFF PORTAL NAVIGATION
+   ========================================== */
+
+.navigation {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+
+  box-shadow: 0 3px 15px rgba(
+    16,
+    28,
+    48,
+    0.04
+  );
+}
+
+.inner {
+  width: 100%;
+  max-width: 1250px;
+  min-height: 76px;
+
+  margin: 0 auto;
+  padding: 12px 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* ==========================================
+   BRAND
+   ========================================== */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.brandIcon {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 11px;
+
+  background: #101c30;
+  color: #d2ae76;
+
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brandText strong {
+  color: #101c30;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.brandText span {
+  color: #7a8494;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* ==========================================
+   NAVIGATION LINKS
+   ========================================== */
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.link,
+.activeLink {
+  min-height: 44px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 11px 18px;
+
+  border-radius: 9px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+
+  text-decoration: none;
+  white-space: nowrap;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.link {
+  background: #f3f5f8;
+  color: #435269;
+
+  border: 1px solid transparent;
+}
+
+.link:hover {
+  background: #e8ecf1;
+  color: #101c30;
+}
+
+.activeLink {
+  background: #c7a56b;
+  color: #101c30;
+
+  border: 1px solid #c7a56b;
+}
+
+.activeLink:hover {
+  background: #b9955c;
+  color: #101c30;
+}
+
+.link:focus-visible,
+.activeLink:focus-visible {
+  outline: 3px solid #b9955c;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   TABLET
+   ========================================== */
+
+@media (max-width: 700px) {
+  .inner {
+    flex-direction: column;
+    align-items: stretch;
+
+    gap: 14px;
+    padding: 13px 16px;
+  }
+
+  .brand {
+    justify-content: center;
+  }
+
+  .links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .link,
+  .activeLink {
+    padding: 12px 10px;
+    font-size: 12px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE
+   ========================================== */
+
+@media (max-width: 380px) {
+  .brandText strong {
+    font-size: 14px;
+  }
+
+  .link,
+  .activeLink {
+    gap: 6px;
+    font-size: 11px;
+    padding: 10px 6px;
+  }
+
+  .link svg,
+  .activeLink svg {
+    width: 15px;
+    height: 15px;
+  }
+}

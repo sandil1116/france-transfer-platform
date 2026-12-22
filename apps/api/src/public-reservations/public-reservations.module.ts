@@ -9,18 +9,26 @@ import { PublicReservationsAdminController } from "./public-reservations.admin.c
 
 import { PublicReservationsService } from "./public-reservations.service";
 
+import {
+  TransferCatalogPublicController,
+  TransferCatalogAdminController,
+} from "./transfer-catalog.controller";
+
+import { TransferCatalogService } from "./transfer-catalog.service";
+
 @Module({
-  imports: [
-    PrismaModule,
-  ],
+  imports: [PrismaModule],
 
   controllers: [
     PublicReservationsController,
     PublicReservationsAdminController,
+    TransferCatalogPublicController,
+    TransferCatalogAdminController,
   ],
 
   providers: [
     PublicReservationsService,
+    TransferCatalogService,
   ],
 })
 export class PublicReservationsModule {}
