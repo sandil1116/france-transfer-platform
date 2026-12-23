@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
@@ -260,16 +257,9 @@ model Quote {
   @@index([expiresAt])
 }
 
-
-
-/*
-  VSTRANSFER PUBLIC RESERVATION REQUESTS
-
-  Customer submits a booking request without
-  creating an account or paying online.
-
-  Staff review the request before confirming.
-*/
+// ==========================================
+// PUBLIC RESERVATION REQUESTS
+// ==========================================
 
 enum PublicReservationStatus {
   PENDING
@@ -278,41 +268,110 @@ enum PublicReservationStatus {
 }
 
 model PublicReservationRequest {
-  id          String                  @id @default(cuid())
-  reference   String                  @unique
-  status      PublicReservationStatus @default(PENDING)
+  id        String                  @id @default(cuid())
+  reference String                  @unique
+  status    PublicReservationStatus @default(PENDING)
 
-  // Customer details
   customerName  String
   customerEmail String
   customerPhone String
   comments      String? @db.Text
 
-  // Transfer details
   pickupCode  String
   dropoffCode String
   tripType    String
 
-  // Passenger breakdown
   adults   Int
   children Int
   infants  Int
 
-  // Official fare in euro cents
-  // Example: EUR 86.00 = 8600
   fareCents Int
   currency  String @default("EUR")
 
-  // Journey information
-  // Contains dates, times, flight/train
-  // numbers, pickup and drop-off addresses.
   outboundJourney Json
   returnJourney   Json?
 
-  // Tracking
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([customerEmail])
+}
+
+// ==========================================
+// EDITABLE TRANSFER LOCATIONS
+// ==========================================
+
+model TransferLocation {
+  code String @id
+
+  label     String
+  shortName String
+
+  pickupOrder  Int @default(0)
+  dropoffOrder Int @default(0)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pickupFares  TransferFare[] @relation("FarePickupLocation")
+  dropoffFares TransferFare[] @relation("FareDropoffLocation")
+
+  @@index([isActive, pickupOrder])
+  @@index([isActive, dropoffOrder])
+}
+
+// ==========================================
+// EDITABLE TRANSFER FARES
+// ==========================================
+
+model TransferFare {
+  id String @id @default(cuid())
+
+  pickupCode  String
+  dropoffCode String
+
+  tripType         String
+  passengerBracket Int
+
+  fareCents Int
+
+  currency String  @default("EUR")
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pickupLocation  TransferLocation @relation("FarePickupLocation", fields: [pickupCode], references: [code], onDelete: Restrict)
+  dropoffLocation TransferLocation @relation("FareDropoffLocation", fields: [dropoffCode], references: [code], onDelete: Restrict)
+
+  @@unique([pickupCode, dropoffCode, tripType, passengerBracket])
+  @@index([pickupCode, dropoffCode, tripType, isActive])
+}
+
+// ==========================================
+// PRICE CHANGE AUDIT HISTORY
+// ==========================================
+
+model TransferFareAudit {
+  id String @id @default(cuid())
+
+  pickupCode  String
+  dropoffCode String
+  tripType    String
+
+  passengerBracket Int
+
+  oldFareCents Int
+  newFareCents Int
+
+  changedByUserId String
+
+  changedAt DateTime @default(now())
+
+  @@index([changedAt])
+  @@index([changedByUserId])
+  @@index([pickupCode, dropoffCode, tripType])
 }
